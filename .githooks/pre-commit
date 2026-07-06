@@ -8,8 +8,14 @@ STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.rb$'
 
 if [ -n "$STAGED_FILES" ]; then
   echo "--- Running RuboCop autofix on staged Ruby files..."
-  echo "$STAGED_FILES" | xargs bundle exec rubocop -a --force-exclusion 2>/dev/null || true
+  echo "$STAGED_FILES" | xargs bundle exec rubocop -a --force-exclusion
   git diff --cached --name-only --diff-filter=ACM | grep -E '\.rb$' | xargs git add 2>/dev/null || true
+fi
+
+echo "--- Running RuboCop check (no offenses allowed)..."
+STILL_STAGED=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.rb$' || true)
+if [ -n "$STILL_STAGED" ]; then
+  echo "$STILL_STAGED" | xargs bundle exec rubocop --force-exclusion
 fi
 
 echo "--- Running tests with coverage check..."
