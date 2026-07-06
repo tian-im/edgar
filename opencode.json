@@ -1,0 +1,11 @@
+{
+  "customInstructions": "# Edgar Ruby Gem\n\nA Ruby library for accessing SEC EDGAR filings. Port of the Python edgartools library.\n\n## Key Tech\n- **Zeitwerk** for autoloading (inflects `http_client` → HTTPClient, `xbrl` → XBRL)\n- **Faraday** + **faraday-retry** for HTTP (rate-limited, retry on 429/5xx)\n- **Nokogiri** for HTML/XML parsing (filing homepages, XBRL)\n\n## Architecture\n- `Edgar::Config` — SEC URLs, rate limit constants, helper methods\n- `Edgar::HTTPClient` — singleton, enforces 10 req/s, gzip decompression\n- `Edgar::Company` (extends `Entity`) — entry point via `Edgar.Company(\"AAPL\")`\n- `Edgar::Entity` — base, wraps SEC submissions API\n- `Edgar::Filing` — single filing (form, date, attachments, XBRL, sections)\n- `Edgar::Filings` — enumerable collection, filter/latest/group\n- `Edgar::EntityFacts` — XBRL facts (US-GAAP, IFRS)\n- `Edgar::DataObjects` — form-type dispatch (TenK, TenQ, Form4, etc.)\n\n## SEC Rules\n- Must set `EDGAR_IDENTITY` env var (Name + email) for User-Agent\n- Max 10 requests/sec (enforced by HTTPClient)\n- CIK lookup uses `company_tickers.json` (cached in memory)\n\n## Naming Conventions\n- Modules: `Edgar::SnakeCase` → file `snake_case.rb`\n- Exceptions: `http_client.rb` → HTTPClient, `xbrl/` → XBRL\n- Methods: snake_case, `query?` for predicates\n\n## Testing\n- RSpec + VCR + WebMock (in gemspec dev deps, no specs written yet)\n",
+  "agents": {
+    "ruby-engineer": {
+      "path": ".opencode/agents/ruby-engineer"
+    },
+    "edgar-expert": {
+      "path": ".opencode/agents/edgar-expert"
+    }
+  }
+}
