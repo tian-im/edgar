@@ -69,6 +69,17 @@ The repo uses `.githooks/pre-commit` to run RuboCop autofix + full test suite wi
 git config core.hooksPath .githooks
 ```
 
+## Commit Requirements
+
+Before committing, the agent **must** ensure:
+
+1. **RuboCop clean** — Run `bundle exec rubocop lib/` and fix all offenses. If a rule cannot be fixed, use an inline `# rubocop:disable RuleName` with a comment explaining why.
+2. **Tests pass** — Run `bundle exec rspec` and fix all failures. Never commit with failing tests.
+3. **Coverage maintained** — The hook enforces 100% line coverage. Do not reduce coverage.
+4. **Only intended files** — Stage only files relevant to the change. Do not stage unrelated diffs (e.g., `opencode.json`, `Gemfile.lock` unless intentionally modified).
+
+The pre-commit hook enforces all of these automatically, but agents should verify before attempting the commit to avoid wasted hook runs.
+
 ## Dependencies
 
 - faraday ~> 2.0, faraday-retry ~> 2.0
