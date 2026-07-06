@@ -38,9 +38,24 @@ module Edgar
       data.fiscal_year_end
     end
 
+    def website
+      data.website
+    end
+
+    def phone
+      data.phone
+    end
+
+    def state_of_incorporation
+      data.state_of_incorporation
+    end
+
+    def description
+      data.description
+    end
+
     def financials
-      facts = EntityFacts.new(cik: @cik)
-      facts.income_statement if facts.available?
+      Financials.new(cik: @cik)
     end
 
     def facts

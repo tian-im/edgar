@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 RSpec.describe Edgar::FilingHeader do
   subject(:header) { described_class.new(sgml) }
 
@@ -114,6 +116,22 @@ RSpec.describe Edgar::FilingHeader do
 
     it "parses multiple filers" do
       expect(header.filers.length).to eq(2)
+    end
+  end
+
+  describe "with non-filer indented sections" do
+    let(:sgml) do
+      <<~SGML
+        <SEC-HEADER>
+        ACCESSION NUMBER: 0000320193-24-000123
+        	FILING VALUES:
+        		FORM TYPE: 10-K
+        </SEC-HEADER>
+      SGML
+    end
+
+    it "parses indented non-filer sections" do
+      expect(header.fields["ACCESSION NUMBER"]).to eq(["0000320193-24-000123"])
     end
   end
 

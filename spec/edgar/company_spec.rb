@@ -86,6 +86,34 @@ RSpec.describe Edgar::Company do
     end
   end
 
+  describe "#website" do
+    it "delegates to data" do
+      company = described_class.new(cik: 320_193)
+      expect(company.website).to eq("https://apple.com")
+    end
+  end
+
+  describe "#phone" do
+    it "delegates to data" do
+      company = described_class.new(cik: 320_193)
+      expect(company.phone).to eq("(123) 456-7890")
+    end
+  end
+
+  describe "#state_of_incorporation" do
+    it "delegates to data" do
+      company = described_class.new(cik: 320_193)
+      expect(company.state_of_incorporation).to eq("CA")
+    end
+  end
+
+  describe "#description" do
+    it "delegates to data" do
+      company = described_class.new(cik: 320_193)
+      expect(company.description).to eq("Consumer electronics")
+    end
+  end
+
   describe "#facts" do
     it "returns an EntityFacts instance" do
       stub_tickers
@@ -96,14 +124,15 @@ RSpec.describe Edgar::Company do
   end
 
   describe "#financials" do
-    it "returns income statement when facts available" do
+    it "returns Financials object when facts available" do
       stub_tickers
       company = described_class.new(ticker: "AAPL")
       stub_sec_json(Edgar::Config.company_facts_url(320_193), {
                       "facts" => { "us-gaap" => { "Revenues" => { "label" => "Revenues", "units" => { "USD" => [{ "end" => "2024-09-28", "val" => 391_035_000_000 }] } } } }
                     })
       result = company.financials
-      expect(result).to have_key("Revenues")
+      expect(result).to be_a(Edgar::Financials)
+      expect(result.available?).to be true
     end
   end
 

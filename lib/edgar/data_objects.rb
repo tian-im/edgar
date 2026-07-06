@@ -108,10 +108,51 @@ module Edgar
 
     # Wraps an NPORT-P portfolio holding filing.
     class FormNport < Base
+      def report_date
+        @filing.header.period_of_report
+      end
+
+      def fund_name
+        @filing.header.filer_company
+      end
     end
 
     # Wraps a Form 13F institutional holdings filing.
     class Form13F < Base
+      def report_date
+        @filing.header.period_of_report
+      end
+
+      def filing_manager
+        @filing.header.filer_company
+      end
+
+      def holdings
+        xml = @filing.xml
+        return [] if xml.empty?
+
+        doc = Nokogiri::XML(xml)
+        doc.remove_namespaces!
+        entries = []
+        doc.xpath("//infoTable").each do |table|
+          entry = {
+            name_of_issuer: table.at_xpath("nameOfIssuer")&.text,
+            title_of_class: table.at_xpath("titleOfClass")&.text,
+            cusip: table.at_xpath("cusip")&.text,
+            value: table.at_xpath("value")&.text&.to_i,
+            shares: table.at_xpath("shrsOrPrnAmt/shrsPrnAmt")&.text&.to_i,
+            put_call: table.at_xpath("putCall")&.text,
+            investment_discretion: table.at_xpath("investmentDiscretion")&.text,
+            voting_authority_sole: table.at_xpath("votingAuthority/sole")&.text&.to_i,
+            voting_authority_shared: table.at_xpath("votingAuthority/shared")&.text&.to_i,
+            voting_authority_none: table.at_xpath("votingAuthority/none")&.text&.to_i
+          }
+          entries << entry
+        end
+        entries
+      rescue StandardError
+        []
+      end
     end
 
     # Wraps a filing summary report.
@@ -180,6 +221,85 @@ module Edgar
     class FormNCSR < Base
     end
 
+    # Wraps a Form 144 restricted stock filing.
+    class Form144 < Base
+      def securities_sold
+        @filing.header.fields["SECURITIES SOLD"] || []
+      end
+
+      def issuer
+        @filing.header.filer_company
+      end
+    end
+
+    # Wraps a Form C crowdfunding filing.
+    class FormC < Base
+      def offering_amount
+        @filing.header.fields["TOTAL OFFERING AMOUNT"]&.first
+      end
+
+      def issuer
+        @filing.header.filer_company
+      end
+    end
+
+    # Wraps a Form D offering filing.
+    class FormD < Base
+      def offering_amount
+        @filing.header.fields["TOTAL OFFERING AMOUNT"]&.first
+      end
+
+      def issuer
+        @filing.header.filer_company
+      end
+    end
+
+    # Wraps an S-3 shelf registration filing.
+    class RegistrationS3 < Base
+      def items
+        @filing.sections
+      end
+
+      def risk_factors
+        items["1A"]
+      end
+    end
+
+    # Wraps a 424B prospectus filing.
+    class Prospectus424B < Base
+      def items
+        @filing.sections
+      end
+    end
+
+    # Wraps a SEC correspondence filing.
+    class Correspondence < Base
+      def subject
+        @filing.header.fields["SUBJECT"]&.first
+      end
+    end
+
+    # Wraps an SEC Effect filing.
+    class Effect < Base
+      def effect_type
+        @filing.header.fields["EFFECT"]&.first
+      end
+    end
+
+    # Wraps an Alternative Trading System filing.
+    class AlternativeTradingSystem < Base
+      def ats_name
+        @filing.header.filer_company
+      end
+    end
+
+    # Wraps a Draft Registration Statement filing.
+    class DraftRegistrationStatement < Base
+      def items
+        @filing.sections
+      end
+    end
+
     FORM_MAP = {
       "10-K" => TenK,
       "10-K/A" => TenK,
@@ -214,11 +334,36 @@ module Edgar
       "6-K" => Form6K,
       "6-K/A" => Form6K,
       "N-CSR" => FormNCSR,
-      "N-CSRS" => FormNCSR
+      "N-CSRS" => FormNCSR,
+      "144" => Form144,
+      "144/A" => Form144,
+      "C" => FormC,
+      "C/A" => FormC,
+      "D" => FormD,
+      "D/A" => FormD,
+      "S-3" => RegistrationS3,
+      "S-3/A" => RegistrationS3,
+      "S-3ASR" => RegistrationS3,
+      "424B1" => Prospectus424B,
+      "424B2" => Prospectus424B,
+      "424B3" => Prospectus424B,
+      "424B4" => Prospectus424B,
+      "424B5" => Prospectus424B,
+      "424B7" => Prospectus424B,
+      "424B8" => Prospectus424B,
+      "CORRESP" => Correspondence,
+      "EFFECT" => Effect,
+      "ATS-N" => AlternativeTradingSystem,
+      "ATS-N/A" => AlternativeTradingSystem,
+      "DRS" => DraftRegistrationStatement,
+      "DRS/A" => DraftRegistrationStatement
     }.freeze
 
     def self.for(filing)
-      klass = FORM_MAP[filing.form] || Base
+      form = filing.form
+      klass = FORM_MAP[form]
+      klass ||= FORM_MAP[form.sub(%r{/A$}, "")]
+      klass ||= Base
       klass.new(filing)
     end
   end

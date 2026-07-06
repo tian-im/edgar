@@ -229,6 +229,31 @@ RSpec.describe Edgar::Filing do
     end
   end
 
+  describe "#obj" do
+    it "returns a DataObjects wrapper" do
+      result = filing.obj
+      expect(result).to be_a(Edgar::DataObjects::TenK)
+    end
+  end
+
+  describe "#accession_no" do
+    it "aliases accession_number" do
+      expect(filing.accession_no).to eq(filing.accession_number)
+    end
+  end
+
+  describe "#markdown" do
+    it "strips HTML tags" do
+      stub_request(:get, filing.filing_url).to_return(status: 200, body: "<p>Hello</p>")
+      expect(filing.markdown).to eq("Hello")
+    end
+
+    it "returns empty string when no sgml" do
+      stub_request(:get, filing.filing_url).to_return(status: 500)
+      expect(filing.markdown).to eq("")
+    end
+  end
+
   describe "#section_markers" do
     it "extracts section markers" do
       stub_request(:get, filing.filing_url).to_return(status: 200, body: "Item 1. Business\nItem 1A. Risk Factors")

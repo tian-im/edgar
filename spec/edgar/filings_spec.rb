@@ -120,6 +120,11 @@ RSpec.describe Edgar::Filings do
       expect(result.length).to eq(1)
     end
 
+    it "filters by date alias" do
+      result = filings.filter(date: Date.new(2024, 6, 29))
+      expect(result.length).to eq(1)
+    end
+
     it "filters by date_start" do
       result = filings.filter(date_start: Date.new(2024, 6, 1))
       expect(result.length).to eq(3)
@@ -153,9 +158,40 @@ RSpec.describe Edgar::Filings do
       result.each { |f| expect(f.form).not_to end_with("/A") }
     end
 
+    it "filters by company_name" do
+      result = filings.filter(company_name: "Apple")
+      expect(result.length).to eq(4)
+    end
+
     it "returns empty when no match" do
       result = filings.filter(form: "S-1")
       expect(result).to be_empty
+    end
+  end
+
+  describe "#find_by_company" do
+    it "filters by company name" do
+      result = filings.find_by_company("Apple")
+      expect(result.length).to eq(4)
+    end
+  end
+
+  describe "#date_range" do
+    it "returns min and max dates" do
+      range = filings.date_range
+      expect(range[:min]).to eq(Date.new(2024, 3, 15))
+      expect(range[:max]).to eq(Date.new(2024, 9, 28))
+    end
+
+    it "returns nil for empty filings" do
+      expect(described_class.new.date_range).to be_nil
+    end
+  end
+
+  describe "#to_dict" do
+    it "returns array of hashes" do
+      expect(filings.to_dict).to be_an(Array)
+      expect(filings.to_dict.first).to be_a(Hash)
     end
   end
 

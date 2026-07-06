@@ -42,6 +42,7 @@ module Edgar
 
     private
 
+    # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
     def parse_header(text)
       header_match = text.match(%r{<SEC-HEADER>(.*?)</SEC-HEADER>}m)
       return unless header_match
@@ -55,9 +56,10 @@ module Edgar
         strip = line.strip
         next if strip.empty?
 
+        indent = line[/\A[ \t]*/].length
         tab_count = line[/\A\t*/].length
 
-        if tab_count.zero?
+        if indent.zero?
           if filer_data
             @fields["FILER"] ||= []
             @fields["FILER"] << filer_data
@@ -65,26 +67,30 @@ module Edgar
             filer_section = nil
           end
 
-          if strip == "FILER:"
+          if ["FILER:", "FILER"].include?(strip)
             filer_data = {}
             filer_section = nil
-            next
+            next if strip.end_with?(":")
           end
 
-          k, v = strip.split(":", 2).map(&:strip)
-          @fields[k] ||= [] if k
-          @fields[k] << v if k && v
-        elsif tab_count == 1
-          if strip.end_with?(":")
-            filer_section = strip.sub(/:+\z/, "").strip
-          elsif filer_data
+          if strip.include?(":")
             k, v = strip.split(":", 2).map(&:strip)
-            filer_data[k] = v if k && v
+            k = k.strip.gsub(/\s+/, " ") if k
+            @fields[k] ||= [] if k && !k.empty?
+            @fields[k] << v if k && v && !k.empty?
           end
-        elsif tab_count >= 2 && filer_data
-          k, v = strip.split(":", 2).map(&:strip)
-          key = filer_section ? "#{filer_section} #{k}" : k
-          filer_data[key] = v if k && v
+        elsif tab_count >= 1 || indent >= 1
+          if filer_data
+            if strip.end_with?(":") && !strip.start_with?("-")
+              filer_section = strip.sub(/:+\z/, "").strip
+            elsif strip.include?(":")
+              k, v = strip.split(":", 2).map(&:strip)
+              key = filer_section ? "#{filer_section} #{k}" : k # rubocop:disable Metrics/BlockNesting
+              filer_data[key] = v if k && v && !k.empty?
+            end
+          elsif strip.include?(":") && strip.end_with?(":")
+            filer_section = strip.sub(/:+\z/, "").strip
+          end
         end
       end
 
@@ -93,6 +99,7 @@ module Edgar
       @fields["FILER"] ||= []
       @fields["FILER"] << filer_data
     end
+    # rubocop:enable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
   end
 
   # Extracts section markers (Item 1, Item 1A, etc.) from filing text.

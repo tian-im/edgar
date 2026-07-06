@@ -340,6 +340,67 @@ RSpec.describe Edgar::EntityFacts do
         expect(v.first["val"]).to eq(6.5)
       end
     end
+
+    describe "#get_current_assets" do
+      it "returns current assets" do
+        stub_sec_json(Edgar::Config.company_facts_url(320_193), {
+                        "facts" => { "us-gaap" => { "AssetsCurrent" => { "label" => "Current Assets", "units" => { "USD" => [{ "end" => "2024-09-28", "val" => 150_000_000_000 }] } } } }
+                      })
+        ef = described_class.new(cik: 320_193)
+        expect(ef.get_current_assets.first["val"]).to eq(150_000_000_000)
+      end
+
+      it "returns nil when missing" do
+        expect(facts.get_current_assets).to be_nil
+      end
+    end
+
+    describe "#get_current_liabilities" do
+      it "returns nil when missing" do
+        expect(facts.get_current_liabilities).to be_nil
+      end
+    end
+
+    describe "#get_capital_expenditures" do
+      it "returns capex" do
+        v = facts.get_capital_expenditures
+        expect(v.first["val"]).to eq(-10_000_000_000)
+      end
+    end
+
+    describe "#get_shares_outstanding_basic" do
+      it "returns shares from dei" do
+        v = facts.get_shares_outstanding_basic
+        expect(v.first["val"]).to eq(15_116_976_000)
+      end
+    end
+
+    describe "#get_shares_outstanding_diluted" do
+      it "returns nil when missing" do
+        expect(facts.get_shares_outstanding_diluted).to be_nil
+      end
+    end
+
+    describe "#get_currency_symbol" do
+      it "returns USD" do
+        expect(facts.get_currency_symbol).to eq("USD")
+      end
+
+      it "returns nil when no facts" do
+        stub_sec_json(Edgar::Config.company_facts_url(320_193), { "facts" => { "us-gaap" => {} } })
+        ef = described_class.new(cik: 320_193)
+        expect(ef.get_currency_symbol).to be_nil
+      end
+    end
+
+    describe "#get_financial_metrics" do
+      it "returns hash of metrics" do
+        metrics = facts.get_financial_metrics
+        expect(metrics).to be_a(Hash)
+        expect(metrics[:revenue]).to eq(391_035_000_000)
+        expect(metrics[:net_income]).to eq(93_736_000_000)
+      end
+    end
   end
 
   describe "TTM calculations" do
@@ -349,6 +410,7 @@ RSpec.describe Edgar::EntityFacts do
         expect(result).to be_a(Hash)
         expect(result).to have_key("val")
         expect(result).to have_key("end")
+        expect(result["val"]).to eq(391_035_000_000 - 383_285_000_000)
       end
 
       it "returns nil with insufficient data" do

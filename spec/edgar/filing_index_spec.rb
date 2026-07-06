@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 RSpec.describe Edgar::FilingIndex do
   subject(:index) { described_class.new(2024, 1) }
 
@@ -52,6 +54,12 @@ RSpec.describe Edgar::FilingIndex do
     it "convenience method returns entries" do
       stub_sec_gzip(Edgar::Config.full_index_url(2024, 1, "company"), index_content)
       entries = described_class.for(2024, 1)
+      expect(entries.length).to eq(2)
+    end
+
+    it "accepts type parameter" do
+      stub_sec_gzip(Edgar::Config.full_index_url(2024, 1, "form"), index_content)
+      entries = described_class.for(2024, 1, type: "form")
       expect(entries.length).to eq(2)
     end
   end

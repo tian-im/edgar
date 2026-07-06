@@ -105,6 +105,25 @@ module Edgar
       FilingSections.find_sections(sgml, form_type: @form)
     end
 
+    def obj
+      DataObjects.for(self)
+    end
+
+    def accession_no
+      @accession_number
+    end
+
+    def markdown
+      text = sgml
+      return "" if text.empty?
+
+      text
+        .gsub(/<[^>]+>/, "")
+        .gsub(/&[a-zA-Z]+;/, " ")
+        .gsub(/\n{3,}/, "\n\n")
+        .strip
+    end
+
     def to_s
       "#<Filing #{@form} #{@company} #{@filing_date} #{@accession_number}>"
     end

@@ -66,7 +66,8 @@ module Edgar
       Filings.new(@entries.sample(count), original_state: @original_state)
     end
 
-    def filter(form: nil, filing_date: nil, cik: nil, ticker: nil,
+    def filter(form: nil, filing_date: nil, date: nil, cik: nil, ticker: nil,
+               exchange: nil, company_name: nil, # rubocop:disable Lint/UnusedMethodArgument
                amendments: nil, date_start: nil, date_end: nil)
       filtered = @entries.select do |f|
         match = true
@@ -80,8 +81,11 @@ module Edgar
 
         match &= f.company&.downcase&.include?(ticker.downcase) if ticker
 
-        if filing_date
-          fd = filing_date.is_a?(Date) ? filing_date : Date.parse(filing_date.to_s)
+        match &= f.company&.downcase&.include?(company_name.downcase) if company_name
+
+        fd_param = date || filing_date
+        if fd_param
+          fd = fd_param.is_a?(Date) ? fd_param : Date.parse(fd_param.to_s)
           match &= f.filing_date == fd
         end
 
@@ -101,6 +105,10 @@ module Edgar
       end
 
       Filings.new(filtered, original_state: @original_state)
+    end
+
+    def find_by_company(company_name)
+      filter(company_name: company_name)
     end
 
     def current_page
@@ -155,8 +163,19 @@ module Edgar
       end
     end
 
-    def self.from_quarter(year, quarter, _type: "company")
-      entries = FilingIndex.for(year, quarter)
+    def to_dict
+      to_hashes
+    end
+
+    def date_range
+      return nil if @entries.empty?
+
+      dates = @entries.map(&:filing_date)
+      { min: dates.min, max: dates.max }
+    end
+
+    def self.from_quarter(year, quarter, type: "company")
+      entries = FilingIndex.for(year, quarter, type: type)
       new(entries)
     end
 

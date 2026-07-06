@@ -279,11 +279,11 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
         expect(c.facts.available?).to be true
       end
 
-      it "Company#financials returns income statement" do
+      it "Company#financials returns Financials" do
         c = Edgar::Company.new(cik: KNOWN_CIK)
         fin = c.financials
-        expect(fin).to be_a(Hash)
-        expect(fin).to have_key("Revenues")
+        expect(fin).to be_a(Edgar::Financials)
+        expect(fin.available?).to be true
       end
     end
   end

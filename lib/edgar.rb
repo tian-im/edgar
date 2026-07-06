@@ -36,9 +36,25 @@ module Edgar
     end
     # rubocop:enable Naming/MethodName
 
+    # rubocop:disable Naming/AccessorMethodName
+    def set_identity(email)
+      ENV["EDGAR_IDENTITY"] = email
+      @http_client = nil
+    end
+    # rubocop:enable Naming/AccessorMethodName
+
     def get_filings(year, quarter)
       Filings.from_quarter(year, quarter)
     end
+
+    # rubocop:disable Naming/AccessorMethodName
+    def get_current_filings
+      today = Date.today
+      Filings.from_quarter(today.year, ((today.month - 1) / 3) + 1)
+    end
+    # rubocop:enable Naming/AccessorMethodName
+
+    alias current_filings get_current_filings
 
     def get_entity(cik)
       Entity.new(cik: cik)
@@ -46,6 +62,21 @@ module Edgar
 
     def find_company(name, limit: 10)
       Company.search(name, limit: limit)
+    end
+
+    def find(identifier)
+      return nil unless identifier
+
+      str = identifier.to_s.strip
+      return Company.new(cik: str.to_i) if str.match?(/^\d{10}$/)
+      return Company.new(cik: str.to_i) if str.match?(/^\d+$/) && str.length >= 6
+      return Company.new(ticker: str) if str.match?(/^[A-Za-z]{1,5}$/)
+
+      Company.search(str, limit: 1).first
+    end
+
+    def obj(filing)
+      DataObjects.for(filing)
     end
 
     def reset!

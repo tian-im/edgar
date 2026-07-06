@@ -14,6 +14,7 @@ require "json"
 require "date"
 require "stringio"
 require "zlib"
+require "nokogiri"
 
 WebMock.disable_net_connect!
 

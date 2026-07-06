@@ -5,19 +5,20 @@ module Edgar
   class FilingIndex
     IndexEntry = Struct.new(:form, :company, :cik, :filing_date, :accession_number, keyword_init: true)
 
-    attr_reader :year, :quarter
+    attr_reader :year, :quarter, :type
 
-    def initialize(year, quarter)
+    def initialize(year, quarter, type: "company")
       @year = year.to_i
       @quarter = quarter.to_i
+      @type = type
     end
 
     def entries
       @entries ||= parse_index
     end
 
-    def self.for(year, quarter)
-      new(year, quarter).entries
+    def self.for(year, quarter, type: "company")
+      new(year, quarter, type: type).entries
     end
 
     INDEX_LINE_RE = /\A(.+?)\s{2,}(\S{1,20})\s{2,}(\d{1,10})\s{2,}(\d{4}-\d{2}-\d{2})\s{2,}(\S+)\s*\z/
@@ -25,11 +26,11 @@ module Edgar
     private
 
     def parse_index
-      url = Config.full_index_url(@year, @quarter, "company")
+      url = Config.full_index_url(@year, @quarter, @type)
       content = download_and_decompress(url)
       parse_fixed_width(content)
     rescue StandardError => e
-      warn "Failed to fetch index for #{@year}/Q#{@quarter}: #{e.message}"
+      warn "Failed to fetch index for #{@year}/Q#{@quarter} (#{@type}): #{e.message}"
       []
     end
 

@@ -289,4 +289,212 @@ RSpec.describe Edgar::DataObjects do
       expect(obj.to_s).to match(/FormNCSR/)
     end
   end
+
+  describe Edgar::DataObjects::Form13F do
+    subject(:obj) { described_class.new(build_filing(form: "13F-HR")) }
+
+    it "returns report_date" do
+      sgml = "<SEC-HEADER>\nCONFORMED PERIOD OF REPORT: 20240930\n</SEC-HEADER>"
+      stub_request(:get, obj.filing.filing_url).to_return(status: 200, body: sgml)
+      expect(obj.report_date).to eq("20240930")
+    end
+
+    it "returns filing_manager" do
+      sgml = "<SEC-HEADER>\nFILER:\n\tCOMPANY DATA:\n\t\tCOMPANY CONFORMED NAME: Big Fund\n</SEC-HEADER>"
+      stub_request(:get, obj.filing.filing_url).to_return(status: 200, body: sgml)
+      expect(obj.filing_manager).to eq("Big Fund")
+    end
+
+    it "returns empty holdings when no xml" do
+      expect(obj.holdings).to eq([])
+    end
+
+    it "parses holdings from XML" do
+      sgml = "<SEC-HEADER>\nCONFORMED PERIOD OF REPORT: 20240930\n</SEC-HEADER>"
+      stub_request(:get, obj.filing.filing_url).to_return(status: 200, body: sgml)
+      xml_body = <<~XML
+        <xml><infoTable>
+          <nameOfIssuer>Apple Inc.</nameOfIssuer>
+          <titleOfClass>Common Stock</titleOfClass>
+          <cusip>037833100</cusip>
+          <value>1000000</value>
+          <shrsOrPrnAmt><shrsPrnAmt>50000</shrsPrnAmt></shrsOrPrnAmt>
+          <investmentDiscretion>SOLE</investmentDiscretion>
+          <votingAuthority><sole>50000</sole><shared>0</shared><none>0</none></votingAuthority>
+        </infoTable></xml>
+      XML
+      stub_request(:get, obj.filing.homepage_url).to_return(status: 200, body: "<html><table class='tableFile'><tr><td>1</td><td>XML</td><td><a href='/data/file.xml'>file.xml</a></td><td>EX-101.INS</td></tr></table></html>")
+      stub_request(:get, "https://www.sec.gov/data/file.xml").to_return(status: 200, body: xml_body)
+      holdings = obj.holdings
+      expect(holdings.length).to eq(1)
+      expect(holdings.first[:name_of_issuer]).to eq("Apple Inc.")
+      expect(holdings.first[:value]).to eq(1_000_000)
+      expect(holdings.first[:shares]).to eq(50_000)
+    end
+
+    it "handles holdings xml parsing errors" do
+      sgml = "<SEC-HEADER>\nCONFORMED PERIOD OF REPORT: 20240930\n</SEC-HEADER>"
+      stub_request(:get, obj.filing.filing_url).to_return(status: 200, body: sgml)
+      html_with_doc = <<~HTML
+        <html><table class="tableFile">
+          <tr><td>1</td><td>XML</td><td><a href="/data/file.xml">file.xml</a></td><td>EX-101.INS</td></tr>
+        </table></html>
+      HTML
+      stub_request(:get, obj.filing.homepage_url).to_return(status: 200, body: html_with_doc)
+      stub_request(:get, "https://www.sec.gov/data/file.xml").to_return(status: 200, body: "<xml></xml>")
+      allow(Nokogiri).to receive(:XML).and_raise(StandardError.new("parse error"))
+      expect(obj.holdings).to eq([])
+    end
+  end
+
+  describe Edgar::DataObjects::FormNport do
+    subject(:obj) { described_class.new(build_filing(form: "NPORT-P")) }
+
+    it "returns report_date" do
+      sgml = "<SEC-HEADER>\nCONFORMED PERIOD OF REPORT: 20240930\n</SEC-HEADER>"
+      stub_request(:get, obj.filing.filing_url).to_return(status: 200, body: sgml)
+      expect(obj.report_date).to eq("20240930")
+    end
+
+    it "returns fund_name" do
+      sgml = "<SEC-HEADER>\nFILER:\n\tCOMPANY DATA:\n\t\tCOMPANY CONFORMED NAME: My Fund\n</SEC-HEADER>"
+      stub_request(:get, obj.filing.filing_url).to_return(status: 200, body: sgml)
+      expect(obj.fund_name).to eq("My Fund")
+    end
+  end
+
+  describe Edgar::DataObjects::Form144 do
+    subject(:obj) { described_class.new(build_filing(form: "144")) }
+
+    it "formats to_s" do
+      expect(obj.to_s).to match(/Form144/)
+    end
+
+    it "returns securities_sold" do
+      expect(obj.securities_sold).to eq([])
+    end
+
+    it "returns issuer" do
+      sgml = "<SEC-HEADER>\nFILER:\n\tCOMPANY DATA:\n\t\tCOMPANY CONFORMED NAME: Insider\n</SEC-HEADER>"
+      stub_request(:get, obj.filing.filing_url).to_return(status: 200, body: sgml)
+      expect(obj.issuer).to eq("Insider")
+    end
+  end
+
+  describe Edgar::DataObjects::FormC do
+    subject(:obj) { described_class.new(build_filing(form: "C")) }
+
+    it "formats to_s" do
+      expect(obj.to_s).to match(/FormC/)
+    end
+
+    it "returns offering_amount" do
+      expect(obj.offering_amount).to be_nil
+    end
+
+    it "returns issuer" do
+      sgml = "<SEC-HEADER>\nFILER:\n\tCOMPANY DATA:\n\t\tCOMPANY CONFORMED NAME: Startup\n</SEC-HEADER>"
+      stub_request(:get, obj.filing.filing_url).to_return(status: 200, body: sgml)
+      expect(obj.issuer).to eq("Startup")
+    end
+  end
+
+  describe Edgar::DataObjects::FormD do
+    subject(:obj) { described_class.new(build_filing(form: "D")) }
+
+    it "formats to_s" do
+      expect(obj.to_s).to match(/FormD/)
+    end
+
+    it "returns offering_amount" do
+      expect(obj.offering_amount).to be_nil
+    end
+
+    it "returns issuer" do
+      sgml = "<SEC-HEADER>\nFILER:\n\tCOMPANY DATA:\n\t\tCOMPANY CONFORMED NAME: Issuer\n</SEC-HEADER>"
+      stub_request(:get, obj.filing.filing_url).to_return(status: 200, body: sgml)
+      expect(obj.issuer).to eq("Issuer")
+    end
+  end
+
+  describe Edgar::DataObjects::RegistrationS3 do
+    subject(:obj) { described_class.new(build_filing(form: "S-3")) }
+
+    it "returns items" do
+      expect(obj.items).to be_a(Hash)
+    end
+
+    it "returns risk_factors" do
+      stub_request(:get, obj.filing.filing_url).to_return(status: 200, body: "text")
+      expect(obj.risk_factors).to be_nil
+    end
+
+    it "formats to_s" do
+      expect(obj.to_s).to match(/RegistrationS3/)
+    end
+  end
+
+  describe Edgar::DataObjects::Prospectus424B do
+    subject(:obj) { described_class.new(build_filing(form: "424B4")) }
+
+    it "formats to_s" do
+      expect(obj.to_s).to match(/Prospectus424B/)
+    end
+
+    it "returns items" do
+      stub_request(:get, obj.filing.filing_url).to_return(status: 200, body: "text")
+      expect(obj.items).to be_a(Hash)
+    end
+  end
+
+  describe Edgar::DataObjects::Correspondence do
+    subject(:obj) { described_class.new(build_filing(form: "CORRESP")) }
+
+    it "formats to_s" do
+      expect(obj.to_s).to match(/Correspondence/)
+    end
+
+    it "returns subject" do
+      expect(obj.subject).to be_nil
+    end
+  end
+
+  describe Edgar::DataObjects::Effect do
+    subject(:obj) { described_class.new(build_filing(form: "EFFECT")) }
+
+    it "formats to_s" do
+      expect(obj.to_s).to match(/Effect/)
+    end
+
+    it "returns effect_type" do
+      expect(obj.effect_type).to be_nil
+    end
+  end
+
+  describe Edgar::DataObjects::AlternativeTradingSystem do
+    subject(:obj) { described_class.new(build_filing(form: "ATS-N")) }
+
+    it "formats to_s" do
+      expect(obj.to_s).to match(/AlternativeTradingSystem/)
+    end
+
+    it "returns ats_name" do
+      sgml = "<SEC-HEADER>\nFILER:\n\tCOMPANY DATA:\n\t\tCOMPANY CONFORMED NAME: ATS Operator\n</SEC-HEADER>"
+      stub_request(:get, obj.filing.filing_url).to_return(status: 200, body: sgml)
+      expect(obj.ats_name).to eq("ATS Operator")
+    end
+  end
+
+  describe Edgar::DataObjects::DraftRegistrationStatement do
+    subject(:obj) { described_class.new(build_filing(form: "DRS")) }
+
+    it "returns items" do
+      stub_request(:get, obj.filing.filing_url).to_return(status: 200, body: "text")
+      expect(obj.items).to be_a(Hash)
+    end
+
+    it "formats to_s" do
+      expect(obj.to_s).to match(/DraftRegistrationStatement/)
+    end
+  end
 end

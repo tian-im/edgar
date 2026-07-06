@@ -2,6 +2,7 @@
 
 module Edgar
   # XBRL financial facts (US-GAAP, IFRS, DEI) for a CIK entity.
+  # rubocop:disable Metrics/ClassLength
   class EntityFacts
     attr_reader :cik, :raw
 
@@ -155,6 +156,64 @@ module Edgar
       v.empty? ? nil : v
     end
 
+    def get_current_assets(limit: 1)
+      v = concept_values("AssetsCurrent", limit: limit)
+      v.empty? ? nil : v
+    end
+
+    def get_current_liabilities(limit: 1)
+      v = concept_values("LiabilitiesCurrent", limit: limit)
+      v.empty? ? nil : v
+    end
+
+    def get_capital_expenditures(limit: 1)
+      v = concept_values("PaymentsToAcquirePropertyPlantAndEquipment", limit: limit)
+      v.empty? ? nil : v
+    end
+
+    def get_shares_outstanding_basic(limit: 1)
+      v = concept_values("EntityCommonStockSharesOutstanding", limit: limit)
+      v.empty? ? nil : v
+    end
+
+    def get_shares_outstanding_diluted(limit: 1)
+      v = concept_values("WeightedAverageNumberOfDilutedSharesOutstanding", limit: limit)
+      v = concept_values("DilutedAverageShares", limit: limit) if v.empty?
+      v.empty? ? nil : v
+    end
+
+    # rubocop:disable Naming/AccessorMethodName
+    def get_currency_symbol
+      us_gaap.each_value do |concept|
+        units = concept["units"]
+        next unless units
+
+        units.each_key do |unit|
+          return unit if unit.is_a?(String) && unit.length <= 3 && unit == unit.upcase
+        end
+      end
+      nil
+    end
+
+    def get_financial_metrics
+      {
+        revenue: get_revenue&.first&.dig("val"),
+        net_income: get_net_income&.first&.dig("val"),
+        operating_income: get_operating_income&.first&.dig("val"),
+        total_assets: get_total_assets&.first&.dig("val"),
+        total_liabilities: get_total_liabilities&.first&.dig("val"),
+        stockholders_equity: get_stockholders_equity&.first&.dig("val"),
+        operating_cash_flow: get_operating_cash_flow&.first&.dig("val"),
+        free_cash_flow: get_free_cash_flow&.first&.dig("val"),
+        gross_profit: get_gross_profit&.first&.dig("val"),
+        eps: get_earnings_per_share&.first&.dig("val"),
+        current_assets: get_current_assets&.first&.dig("val"),
+        current_liabilities: get_current_liabilities&.first&.dig("val"),
+        capital_expenditures: get_capital_expenditures&.first&.dig("val")
+      }
+    end
+    # rubocop:enable Naming/AccessorMethodName
+
     # Trailing Twelve Months (TTM) calculations
 
     def ttm(concept_name)
@@ -170,7 +229,7 @@ module Edgar
       end
       return nil unless year_ago
 
-      { "end" => latest["end"], "val" => latest["val"].to_f }
+      { "end" => latest["end"], "val" => latest["val"].to_f - year_ago["val"].to_f }
     end
 
     def ttm_revenue
@@ -203,4 +262,5 @@ module Edgar
       result
     end
   end
+  # rubocop:enable Metrics/ClassLength
 end
