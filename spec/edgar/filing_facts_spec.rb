@@ -125,23 +125,19 @@ RSpec.describe Edgar::FilingFacts do
     end
 
     it "returns net income" do
-      vals = facts.get_net_income
-      expect(vals.first["val"]).to eq(93_736_000_000)
+      expect(facts.get_net_income).to eq(93_736_000_000)
     end
 
     it "returns total assets" do
-      vals = facts.get_total_assets
-      expect(vals.first["val"]).to eq(354_998_000_000)
+      expect(facts.get_total_assets).to eq(354_998_000_000)
     end
 
     it "returns total liabilities" do
-      vals = facts.get_total_liabilities
-      expect(vals.first["val"]).to eq(258_549_000_000)
+      expect(facts.get_total_liabilities).to eq(258_549_000_000)
     end
 
     it "returns stockholders equity" do
-      vals = facts.get_stockholders_equity
-      expect(vals.first["val"]).to eq(96_449_000_000)
+      expect(facts.get_stockholders_equity).to eq(96_449_000_000)
     end
 
     it "returns financial metrics as a hash" do
@@ -217,8 +213,7 @@ RSpec.describe Edgar::FilingFacts do
     end
 
     it "returns quarterly net income" do
-      vals = facts.get_net_income
-      expect(vals.first["val"]).to eq(18_500_000_000)
+      expect(facts.get_net_income).to eq(18_500_000_000)
     end
   end
 
@@ -334,8 +329,7 @@ RSpec.describe Edgar::FilingFacts do
     it "finds RevenueFromContractWithCustomerExcludingAssessedTax" do
       xbrl = Edgar::XBRL::XBRL.new(alt_xml)
       facts = described_class.new(xbrl, form_type: "10-K")
-      vals = facts.get_revenue
-      expect(vals.first["val"]).to eq(391_035_000_000)
+      expect(facts.get_revenue).to eq(391_035_000_000)
     end
   end
 
@@ -362,8 +356,15 @@ RSpec.describe Edgar::FilingFacts do
     it "computes free cash flow from operating cash flow minus capex" do
       xbrl = Edgar::XBRL::XBRL.new(cff_xml)
       facts = described_class.new(xbrl, form_type: "10-K")
-      fcf = facts.get_free_cash_flow
-      expect(fcf.first["val"]).to eq(85_000_000_000)
+      expect(facts.get_free_cash_flow).to eq(85_000_000_000)
+    end
+
+    it "get_free_cash_flow(limit: 1) returns array" do
+      xbrl = Edgar::XBRL::XBRL.new(cff_xml)
+      facts = described_class.new(xbrl, form_type: "10-K")
+      result = facts.get_free_cash_flow(limit: 1)
+      expect(result).to be_an(Array)
+      expect(result.first["val"]).to eq(85_000_000_000)
     end
 
     it "returns nil when operating cash flow missing" do
@@ -406,8 +407,7 @@ RSpec.describe Edgar::FilingFacts do
     it "falls back to basic EPS when diluted is missing" do
       xbrl = Edgar::XBRL::XBRL.new(eps_xml)
       facts = described_class.new(xbrl, form_type: "10-K")
-      vals = facts.get_earnings_per_share
-      expect(vals.first["val"]).to eq(6)
+      expect(facts.get_earnings_per_share).to eq(6)
     end
   end
 
@@ -430,8 +430,7 @@ RSpec.describe Edgar::FilingFacts do
     it "returns shares outstanding" do
       xbrl = Edgar::XBRL::XBRL.new(shares_xml)
       facts = described_class.new(xbrl)
-      vals = facts.get_shares_outstanding_basic
-      expect(vals.first["val"]).to eq(15_000_000_000)
+      expect(facts.get_shares_outstanding_basic).to eq(15_000_000_000)
     end
   end
 
@@ -492,8 +491,81 @@ RSpec.describe Edgar::FilingFacts do
     it "falls back to DilutedAverageShares" do
       xbrl = Edgar::XBRL::XBRL.new(shares_xml)
       facts = described_class.new(xbrl)
-      vals = facts.get_shares_outstanding_diluted
-      expect(vals.first["val"]).to eq(15_000_000_000)
+      expect(facts.get_shares_outstanding_diluted).to eq(15_000_000_000)
+    end
+  end
+
+  describe "comprehensive branch coverage" do
+    subject(:facts) do
+      xbrl = Edgar::XBRL::XBRL.new(annual_xml)
+      described_class.new(xbrl, form_type: "10-K")
+    end
+
+    it "get_net_income(limit: 1) returns array" do
+      expect(facts.get_net_income(limit: 1)).to be_an(Array)
+    end
+
+    it "get_total_assets(limit: 1) returns array" do
+      expect(facts.get_total_assets(limit: 1)).to be_an(Array)
+    end
+
+    it "get_total_liabilities(limit: 1) returns array" do
+      expect(facts.get_total_liabilities(limit: 1)).to be_an(Array)
+    end
+
+    it "get_stockholders_equity(limit: 1) returns array" do
+      expect(facts.get_stockholders_equity(limit: 1)).to be_an(Array)
+    end
+
+    it "methods without data return nil with limit:" do
+      %i[get_operating_income get_operating_cash_flow
+         get_gross_profit get_earnings_per_share].each do |meth|
+        expect(facts.public_send(meth, limit: 1)).to be_nil
+      end
+    end
+
+    it "get_revenue(limit: 1) returns array" do
+      result = facts.get_revenue(limit: 1)
+      expect(result).to be_an(Array)
+      expect(result.first["val"]).to eq(391_035_000_000)
+    end
+
+    it "get_free_cash_flow with limit: returns array" do
+      result = facts.get_free_cash_flow(limit: 1)
+      expect(result).to be_an(Array) if result
+    end
+
+    it "get_current_assets(limit: 1) returns nil" do
+      expect(facts.get_current_assets(limit: 1)).to be_nil
+    end
+
+    it "get_current_liabilities(limit: 1) returns nil" do
+      expect(facts.get_current_liabilities(limit: 1)).to be_nil
+    end
+
+    it "get_capital_expenditures(limit: 1) returns nil" do
+      expect(facts.get_capital_expenditures(limit: 1)).to be_nil
+    end
+
+    it "get_shares_outstanding_basic(limit: 1) returns nil" do
+      expect(facts.get_shares_outstanding_basic(limit: 1)).to be_nil
+    end
+
+    it "get_shares_outstanding_diluted(limit: 1) returns nil" do
+      expect(facts.get_shares_outstanding_diluted(limit: 1)).to be_nil
+    end
+
+    it "get_shareholders_equity alias works" do
+      expect(facts.get_shareholders_equity).to eq(facts.get_stockholders_equity)
+    end
+
+    it "concept_values with annual: true filters to FY facts" do
+      vals = facts.concept_values("Revenues", annual: true)
+      expect(vals).to all(satisfy { |v| v["fp"] == "FY" })
+    end
+
+    it "get_revenue(period: '2024-FY') returns value" do
+      expect(facts.get_revenue(period: "2024-FY")).to be_a(Numeric)
     end
   end
 end

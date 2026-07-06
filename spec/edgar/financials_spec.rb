@@ -78,11 +78,11 @@ RSpec.describe Edgar::Financials do
 
   describe "delegated financial accessors" do
     it "delegates get_revenue" do
-      expect(financials.get_revenue.first["val"]).to eq(391_035_000_000)
+      expect(financials.get_revenue).to eq(391_035_000_000)
     end
 
     it "delegates get_net_income" do
-      expect(financials.get_net_income.first["val"]).to eq(93_736_000_000)
+      expect(financials.get_net_income).to eq(93_736_000_000)
     end
 
     it "delegates get_currency_symbol" do
@@ -92,6 +92,10 @@ RSpec.describe Edgar::Financials do
     it "delegates get_financial_metrics" do
       metrics = financials.get_financial_metrics
       expect(metrics[:revenue]).to eq(391_035_000_000)
+    end
+
+    it "get_revenue with limit: returns array" do
+      expect(financials.get_revenue(limit: 1)).to be_an(Array)
     end
   end
 
@@ -174,9 +178,9 @@ RSpec.describe Edgar::Financials do
       result = described_class.extract(filing)
       expect(result).to be_a(described_class)
       expect(result.available?).to be true
-      expect(result.get_revenue.first["val"]).to eq(391_035_000_000)
-      expect(result.get_net_income.first["val"]).to eq(93_736_000_000)
-      expect(result.get_total_assets.first["val"]).to eq(354_998_000_000)
+      expect(result.get_revenue).to eq(391_035_000_000)
+      expect(result.get_net_income).to eq(93_736_000_000)
+      expect(result.get_total_assets).to eq(354_998_000_000)
     end
 
     it "filters to annual periods for 10-K filing" do
@@ -214,8 +218,7 @@ RSpec.describe Edgar::Financials do
 
       result = described_class.extract(filing)
       expect(result.available?).to be true
-      vals = result.get_revenue
-      expect(vals.first["val"]).to eq(391_035_000_000)
+      expect(result.get_revenue).to eq(391_035_000_000)
     end
 
     it "returns Financials even when facts request errors (fallback path)" do

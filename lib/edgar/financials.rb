@@ -77,64 +77,65 @@ module Edgar
       extract_concepts(concepts, periods)
     end
 
-    def get_revenue(limit: 1)
-      @facts.get_revenue(limit: limit)
+    def get_revenue(limit: nil, annual: true, period: nil)
+      @facts.get_revenue(limit: limit, annual: annual, period: period)
     end
 
-    def get_net_income(limit: 1)
-      @facts.get_net_income(limit: limit)
+    def get_net_income(limit: nil, annual: true, period: nil)
+      @facts.get_net_income(limit: limit, annual: annual, period: period)
     end
 
-    def get_operating_income(limit: 1)
-      @facts.get_operating_income(limit: limit)
+    def get_operating_income(limit: nil, annual: true, period: nil)
+      @facts.get_operating_income(limit: limit, annual: annual, period: period)
     end
 
-    def get_total_assets(limit: 1)
-      @facts.get_total_assets(limit: limit)
+    def get_total_assets(limit: nil, annual: true, period: nil)
+      @facts.get_total_assets(limit: limit, annual: annual, period: period)
     end
 
-    def get_total_liabilities(limit: 1)
-      @facts.get_total_liabilities(limit: limit)
+    def get_total_liabilities(limit: nil, annual: true, period: nil)
+      @facts.get_total_liabilities(limit: limit, annual: annual, period: period)
     end
 
-    def get_stockholders_equity(limit: 1)
-      @facts.get_stockholders_equity(limit: limit)
+    def get_stockholders_equity(limit: nil, annual: true, period: nil)
+      @facts.get_stockholders_equity(limit: limit, annual: annual, period: period)
+    end
+    alias get_shareholders_equity get_stockholders_equity
+
+    def get_operating_cash_flow(limit: nil, annual: true, period: nil)
+      @facts.get_operating_cash_flow(limit: limit, annual: annual, period: period)
     end
 
-    def get_operating_cash_flow(limit: 1)
-      @facts.get_operating_cash_flow(limit: limit)
+    def get_free_cash_flow(limit: nil, annual: true)
+      @facts.get_free_cash_flow(limit: limit, annual: annual)
     end
 
-    def get_free_cash_flow(limit: nil)
-      @facts.get_free_cash_flow(limit: limit)
+    def get_gross_profit(limit: nil, annual: true, period: nil)
+      @facts.get_gross_profit(limit: limit, annual: annual, period: period)
     end
 
-    def get_gross_profit(limit: 1)
-      @facts.get_gross_profit(limit: limit)
+    def get_earnings_per_share(limit: nil, annual: true, period: nil)
+      @facts.get_earnings_per_share(limit: limit, annual: annual, period: period)
     end
 
-    def get_earnings_per_share(limit: 1)
-      @facts.get_earnings_per_share(limit: limit)
+    def get_current_assets(limit: nil, annual: true, period: nil)
+      @facts.get_current_assets(limit: limit, annual: annual, period: period)
     end
 
-    def get_current_assets(limit: 1)
-      @facts.get_current_assets(limit: limit)
+    def get_current_liabilities(limit: nil, annual: true, period: nil)
+      @facts.get_current_liabilities(limit: limit, annual: annual, period: period)
     end
 
-    def get_current_liabilities(limit: 1)
-      @facts.get_current_liabilities(limit: limit)
+    def get_capital_expenditures(limit: nil, annual: true, period: nil)
+      @facts.get_capital_expenditures(limit: limit, annual: annual, period: period)
     end
 
-    def get_capital_expenditures(limit: 1)
-      @facts.get_capital_expenditures(limit: limit)
+    def get_shares_outstanding_basic(limit: nil, annual: true, period: nil)
+      @facts.get_shares_outstanding_basic(limit: limit, annual: annual, period: period)
     end
 
-    def get_shares_outstanding_basic(limit: 1)
-      @facts.get_shares_outstanding_basic(limit: limit)
-    end
-
-    def get_shares_outstanding_diluted(limit: 1)
-      @facts.get_shares_outstanding_diluted(limit: limit)
+    def get_shares_outstanding_diluted(limit: nil, annual: true, period: nil)
+      @facts.get_shares_outstanding_diluted(limit: limit, annual: annual, period: period)
     end
 
     # rubocop:disable Naming/AccessorMethodName

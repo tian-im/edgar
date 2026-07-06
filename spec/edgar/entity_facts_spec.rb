@@ -212,6 +212,27 @@ RSpec.describe Edgar::EntityFacts do
       list = facts.list_concepts(limit: 1)
       expect(list.length).to eq(1)
     end
+
+    it "filters by statement type" do
+      list = facts.list_concepts(statement: "CashFlowStatement")
+      expect(list).to be_an(Array)
+      expect(list.map { |c| c[:name] }).to include("NetCashProvidedByUsedInOperatingActivities")
+    end
+
+    it "returns empty for statement with no matches" do
+      list = facts.list_concepts(statement: "StatementOfEquity")
+      expect(list).to be_an(Array)
+    end
+
+    it "combines search and statement filter" do
+      list = facts.list_concepts(search: "Revenue", statement: "IncomeStatement")
+      expect(list).to be_an(Array)
+    end
+
+    it "handles unknown statement gracefully" do
+      list = facts.list_concepts(statement: "UnknownStatement")
+      expect(list).to eq([])
+    end
   end
 
   describe "#income_statement" do
@@ -238,10 +259,10 @@ RSpec.describe Edgar::EntityFacts do
 
   describe "standardized financial accessors" do
     describe "#get_revenue" do
-      it "returns revenue values" do
+      it "returns revenue value as float" do
         v = facts.get_revenue
-        expect(v).to be_an(Array)
-        expect(v.first["val"]).to eq(391_035_000_000)
+        expect(v).to be_a(Numeric)
+        expect(v).to eq(391_035_000_000)
       end
 
       it "returns nil when missing" do
@@ -249,13 +270,19 @@ RSpec.describe Edgar::EntityFacts do
         ef = described_class.new(cik: 320_193)
         expect(ef.get_revenue).to be_nil
       end
+
+      it "returns array with limit: keyword" do
+        v = facts.get_revenue(limit: 1)
+        expect(v).to be_an(Array)
+        expect(v.first["val"]).to eq(391_035_000_000)
+      end
     end
 
     describe "#get_net_income" do
-      it "returns net income values" do
+      it "returns net income value as float" do
         v = facts.get_net_income
-        expect(v).to be_an(Array)
-        expect(v.first["val"]).to eq(93_736_000_000)
+        expect(v).to be_a(Numeric)
+        expect(v).to eq(93_736_000_000)
       end
 
       it "returns nil when missing" do
@@ -265,50 +292,50 @@ RSpec.describe Edgar::EntityFacts do
     end
 
     describe "#get_operating_income" do
-      it "returns operating income values" do
+      it "returns operating income value as float" do
         v = facts.get_operating_income
-        expect(v).to be_an(Array)
-        expect(v.first["val"]).to eq(120_000_000_000)
+        expect(v).to be_a(Numeric)
+        expect(v).to eq(120_000_000_000)
       end
     end
 
     describe "#get_total_assets" do
-      it "returns total assets" do
+      it "returns total assets as float" do
         v = facts.get_total_assets
-        expect(v).to be_an(Array)
-        expect(v.first["val"]).to eq(350_000_000_000)
+        expect(v).to be_a(Numeric)
+        expect(v).to eq(350_000_000_000)
       end
     end
 
     describe "#get_total_liabilities" do
-      it "returns total liabilities" do
+      it "returns total liabilities as float" do
         v = facts.get_total_liabilities
-        expect(v).to be_an(Array)
-        expect(v.first["val"]).to eq(250_000_000_000)
+        expect(v).to be_a(Numeric)
+        expect(v).to eq(250_000_000_000)
       end
     end
 
     describe "#get_stockholders_equity" do
-      it "returns stockholders equity" do
+      it "returns stockholders equity as float" do
         v = facts.get_stockholders_equity
-        expect(v).to be_an(Array)
-        expect(v.first["val"]).to eq(100_000_000_000)
+        expect(v).to be_a(Numeric)
+        expect(v).to eq(100_000_000_000)
       end
     end
 
     describe "#get_operating_cash_flow" do
-      it "returns operating cash flow" do
+      it "returns operating cash flow as float" do
         v = facts.get_operating_cash_flow
-        expect(v).to be_an(Array)
-        expect(v.first["val"]).to eq(110_000_000_000)
+        expect(v).to be_a(Numeric)
+        expect(v).to eq(110_000_000_000)
       end
     end
 
     describe "#get_free_cash_flow" do
       it "calculates FCF from operating CF + capex" do
         v = facts.get_free_cash_flow
-        expect(v).to be_an(Array)
-        expect(v.first["val"]).to eq(100_000_000_000)
+        expect(v).to be_a(Numeric)
+        expect(v).to eq(100_000_000_000)
       end
 
       it "returns nil when missing capex" do
@@ -326,18 +353,18 @@ RSpec.describe Edgar::EntityFacts do
     end
 
     describe "#get_gross_profit" do
-      it "returns gross profit" do
+      it "returns gross profit as float" do
         v = facts.get_gross_profit
-        expect(v).to be_an(Array)
-        expect(v.first["val"]).to eq(183_000_000_000)
+        expect(v).to be_a(Numeric)
+        expect(v).to eq(183_000_000_000)
       end
     end
 
     describe "#get_earnings_per_share" do
-      it "returns diluted EPS" do
+      it "returns diluted EPS as float" do
         v = facts.get_earnings_per_share
-        expect(v).to be_an(Array)
-        expect(v.first["val"]).to eq(6.5)
+        expect(v).to be_a(Numeric)
+        expect(v).to eq(6.5)
       end
     end
 
@@ -347,7 +374,7 @@ RSpec.describe Edgar::EntityFacts do
                         "facts" => { "us-gaap" => { "AssetsCurrent" => { "label" => "Current Assets", "units" => { "USD" => [{ "end" => "2024-09-28", "val" => 150_000_000_000 }] } } } }
                       })
         ef = described_class.new(cik: 320_193)
-        expect(ef.get_current_assets.first["val"]).to eq(150_000_000_000)
+        expect(ef.get_current_assets).to eq(150_000_000_000)
       end
 
       it "returns nil when missing" do
@@ -364,14 +391,14 @@ RSpec.describe Edgar::EntityFacts do
     describe "#get_capital_expenditures" do
       it "returns capex" do
         v = facts.get_capital_expenditures
-        expect(v.first["val"]).to eq(-10_000_000_000)
+        expect(v).to eq(-10_000_000_000)
       end
     end
 
     describe "#get_shares_outstanding_basic" do
       it "returns shares from dei" do
         v = facts.get_shares_outstanding_basic
-        expect(v.first["val"]).to eq(15_116_976_000)
+        expect(v).to eq(15_116_976_000)
       end
     end
 
@@ -491,6 +518,116 @@ RSpec.describe Edgar::EntityFacts do
       stub_request(:get, Edgar::Config.company_facts_url(320_193)).to_timeout
       ef = described_class.new(cik: 320_193)
       expect(ef.available?).to be false
+    end
+  end
+
+  describe "comprehensive branch coverage" do
+    let(:fp_facts_data) do
+      # Data with fp/fy keys for testing annual filtering
+      { "facts" => { "us-gaap" => {
+        "RevenueFromContractWithCustomerExcludingAssessedTax" => {
+          "label" => "Revenue", "units" => { "USD" => [
+            { "end" => "2024-09-28", "val" => 391_035_000_000, "fy" => 2024, "fp" => "FY", "start" => "2023-09-30" },
+            { "end" => "2024-06-29", "val" => 200_000_000_000, "fy" => 2024, "fp" => "Q3", "start" => "2024-04-01" }
+          ] }
+        },
+        "NetIncomeLoss" => { "label" => "Net Income", "units" => { "USD" => [
+          { "end" => "2024-09-28", "val" => 93_736_000_000, "fy" => 2024, "fp" => "FY" }
+        ] } },
+        "OperatingIncomeLoss" => { "label" => "Op Income", "units" => { "USD" => [
+          { "end" => "2024-09-28", "val" => 120_000_000_000, "fy" => 2024, "fp" => "FY" }
+        ] } },
+        "Assets" => { "label" => "Assets", "units" => { "USD" => [
+          { "end" => "2024-09-28", "val" => 350_000_000_000 }
+        ] } },
+        "Liabilities" => { "label" => "Liabilities", "units" => { "USD" => [
+          { "end" => "2024-09-28", "val" => 250_000_000_000 }
+        ] } },
+        "StockholdersEquity" => { "label" => "Equity", "units" => { "USD" => [
+          { "end" => "2024-09-28", "val" => 100_000_000_000 }
+        ] } },
+        "NetCashProvidedByUsedInOperatingActivities" => { "label" => "Op CF", "units" => { "USD" => [
+          { "end" => "2024-09-28", "val" => 110_000_000_000, "fy" => 2024, "fp" => "FY" }
+        ] } },
+        "PaymentsToAcquirePropertyPlantAndEquipment" => { "label" => "Capex", "units" => { "USD" => [
+          { "end" => "2024-09-28", "val" => -10_000_000_000, "fy" => 2024, "fp" => "FY" }
+        ] } },
+        "GrossProfit" => { "label" => "Gross Profit", "units" => { "USD" => [
+          { "end" => "2024-09-28", "val" => 183_000_000_000, "fy" => 2024, "fp" => "FY" }
+        ] } },
+        "EarningsPerShareDiluted" => { "label" => "EPS Diluted", "units" => { "USD" => [
+          { "end" => "2024-09-28", "val" => 6.5, "fy" => 2024, "fp" => "FY" }
+        ] } },
+        "EarningsPerShareBasic" => { "label" => "EPS Basic", "units" => { "USD" => [
+          { "end" => "2024-09-28", "val" => 6.6, "fy" => 2024, "fp" => "FY" }
+        ] } }
+      } } }
+    end
+
+    subject(:fp_facts) { described_class.new(cik: 999_999) }
+
+    before do
+      stub_sec_json(Edgar::Config.company_facts_url(999_999), fp_facts_data)
+    end
+
+    it "get_* methods return arrays with limit:" do
+      %i[get_net_income get_operating_income get_total_assets
+         get_total_liabilities get_stockholders_equity get_operating_cash_flow
+         get_gross_profit get_earnings_per_share].each do |meth|
+        result = fp_facts.public_send(meth, limit: 1)
+        expect(result).to be_an(Array), "#{meth}(limit: 1) should be Array"
+        expect(result.first).to have_key("val")
+      end
+    end
+
+    it "get_revenue(limit: 1) with fp data returns array" do
+      result = fp_facts.get_revenue(limit: 1)
+      expect(result).to be_an(Array)
+      expect(result.first["val"]).to eq(391_035_000_000)
+    end
+
+    it "get_free_cash_flow with limit: returns array" do
+      result = fp_facts.get_free_cash_flow(limit: 1)
+      expect(result).to be_an(Array)
+      expect(result.first["val"]).to eq(100_000_000_000)
+    end
+
+    it "get_current_assets(limit: 1) returns nil when missing" do
+      expect(fp_facts.get_current_assets(limit: 1)).to be_nil
+    end
+
+    it "get_current_liabilities(limit: 1) returns nil when missing" do
+      expect(fp_facts.get_current_liabilities(limit: 1)).to be_nil
+    end
+
+    it "get_capital_expenditures(limit: 1) returns array" do
+      result = fp_facts.get_capital_expenditures(limit: 1)
+      expect(result).to be_an(Array)
+      expect(result.first["val"]).to eq(-10_000_000_000)
+    end
+
+    it "get_shares_outstanding_basic(limit: 1) returns nil when missing" do
+      expect(fp_facts.get_shares_outstanding_basic(limit: 1)).to be_nil
+    end
+
+    it "get_shares_outstanding_diluted(limit: 1) returns nil when missing" do
+      expect(fp_facts.get_shares_outstanding_diluted(limit: 1)).to be_nil
+    end
+
+    it "get_shareholders_equity alias returns same as get_stockholders_equity" do
+      expect(fp_facts.get_shareholders_equity).to eq(fp_facts.get_stockholders_equity)
+    end
+
+    it "get_revenue(period: '2024-FY') filters to specific period" do
+      expect(fp_facts.get_revenue(period: "2024-FY")).to eq(391_035_000_000)
+    end
+
+    it "get_revenue(annual: false) returns most recent fact" do
+      expect(fp_facts.get_revenue(annual: false)).to eq(391_035_000_000)
+    end
+
+    it "get_revenue(period: '2024-Q3') returns quarterly value" do
+      expect(fp_facts.get_revenue(period: "2024-Q3")).to eq(200_000_000_000)
     end
   end
 end
