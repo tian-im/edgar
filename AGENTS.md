@@ -22,7 +22,9 @@ Edgar.Company("AAPL")
                     ├── FilingHeader   ← <SEC-HEADER> parsing
                     ├── FilingHomepage ← HTML table of attachments
                     ├── Attachments    ← collection of Attachment
-                    └── XBRL::XBRL     ← XML financial data
+                    ├── XBRL::XBRL     ← XML financial data
+                    └── FilingFacts    ← XBRL instance scoped by form type
+                          └── Financials  ← wraps EntityFacts or FilingFacts
 ```
 
 ### Key Components
@@ -35,7 +37,9 @@ Edgar.Company("AAPL")
 | `Edgar::Company < Entity` | Ticker → CIK resolution |
 | `Edgar::Filing` | Single filing: form, date, text, attachments, XBRL |
 | `Edgar::Filings` | Enumerable collection with filter/latest/summary |
-| `Edgar::EntityFacts` | XBRL financial facts (US-GAAP, IFRS) |
+| `Edgar::EntityFacts` | XBRL financial facts from SEC facts API (US-GAAP, IFRS). `get_revenue`/`get_net_income` etc. return `Numeric` by default, accept `annual:`/`period:` params, or return `Array[Hash]` with `limit:` |
+| `Edgar::FilingFacts` | Same duck-type as EntityFacts but extracted from a filing's XBRL instance; scoped to annual (10-K) or quarterly (10-Q) periods |
+| `Edgar::Financials` | Wraps EntityFacts or FilingFacts with statement rendering and delegated accessors |
 | `Edgar::DataObjects` | Dispatch by form type (TenK, TenQ, Form4, etc.) |
 | `Edgar::FilingIndex` | Parses SEC quarterly index gzip files |
 
@@ -46,6 +50,7 @@ Edgar.Company("AAPL")
 - **Error handling**: rescue broadly, `warn` message, return graceful fallback
 - **HTTP**: always use `Edgar.http_client` singleton (`download_json` / `download_text`)
 - **URLs**: add new endpoints as methods in `Edgar::Config`
+- **Fact accessors**: `EntityFacts#get_*` / `FilingFacts#get_*` return `Numeric` by default, accept `annual:` (default `true`) and `period:` (e.g. `"2025-FY"`). Pass `limit: N` to get `Array[Hash]` of raw facts. Prefer `_select_value` over `concept_values` for new lookups to maintain consistent period-selection logic.
 
 ## SEC Constraints
 
@@ -57,7 +62,7 @@ Edgar.Company("AAPL")
 
 ```bash
 bundle install
-bundle exec rspec        # tests (300 examples, 100% line coverage)
+bundle exec rspec        # tests (100% line coverage)
 gem build ruby-edgar.gemspec  # build gem
 ```
 
@@ -79,6 +84,8 @@ Before committing, the agent **must** ensure:
 4. **Only intended files** — Stage only files relevant to the change. Do not stage unrelated diffs (e.g., `opencode.json`, `Gemfile.lock` unless intentionally modified).
 
 The pre-commit hook enforces all of these automatically, but agents should verify before attempting the commit to avoid wasted hook runs.
+
+After making important changes to the codebase (new classes, changed APIs, updated conventions), agents **must** review and update `AGENTS.md` to keep it in sync.
 
 ## Dependencies
 
