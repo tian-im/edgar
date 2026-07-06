@@ -44,19 +44,19 @@ RSpec.describe Edgar::Company do
     end
   end
 
-  describe "#get_ticker" do
+  describe "#primary_ticker" do
     it "returns first ticker" do
       stub_tickers
       company = described_class.new(ticker: "AAPL")
-      expect(company.get_ticker).to eq("AAPL")
+      expect(company.primary_ticker).to eq("AAPL")
     end
   end
 
-  describe "#get_exchanges" do
+  describe "#exchanges" do
     it "delegates to data" do
       stub_tickers
       company = described_class.new(ticker: "AAPL")
-      expect(company.get_exchanges).to eq(["Nasdaq"])
+      expect(company.exchanges).to eq(["Nasdaq"])
     end
   end
 
@@ -93,14 +93,14 @@ RSpec.describe Edgar::Company do
     end
   end
 
-  describe "#get_financials" do
+  describe "#financials" do
     it "returns income statement when facts available" do
       stub_tickers
       company = described_class.new(ticker: "AAPL")
       stub_sec_json(Edgar::Config.company_facts_url(320_193), {
                       "facts" => { "us-gaap" => { "Revenues" => { "label" => "Revenues", "units" => { "USD" => [{ "end" => "2024-09-28", "val" => 391_035_000_000 }] } } } }
                     })
-      result = company.get_financials
+      result = company.financials
       expect(result).to have_key("Revenues")
     end
   end

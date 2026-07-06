@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "nokogiri"
 
 module Edgar
@@ -7,7 +9,7 @@ module Edgar
 
       def initialize(xml_content)
         @raw = xml_content
-        @doc = parse(xml_content)
+        @doc = parse_document(xml_content)
       end
 
       def context_refs
@@ -26,9 +28,10 @@ module Edgar
       end
 
       def facts
-        @doc.xpath("//*[local-name() != 'context' and local-name() != 'unit' and local-name() != 'schemaRef' and local-name() != 'linkbaseRef']").select do |el|
+        xbrl_elements = @doc.xpath("//*[local-name() != 'context' and local-name() != 'unit' and local-name() != 'schemaRef' and local-name() != 'linkbaseRef']").select do |el|
           el.namespace&.href&.include?("xbrl")
-        end.map do |el|
+        end
+        xbrl_elements.map do |el|
           {
             name: el.name,
             namespace: el.namespace&.href,
@@ -68,7 +71,7 @@ module Edgar
 
       private
 
-      def parse(content)
+      def parse_document(content)
         Nokogiri::XML(content) { |config| config.strict.noblanks }
       rescue Nokogiri::XML::SyntaxError
         Nokogiri::XML(content)
@@ -76,15 +79,11 @@ module Edgar
     end
 
     class InlineXBRL < XBRL
-      def initialize(html_content)
-        @raw = html_content
-        @doc = parse_inline(html_content)
-      end
-
       def facts
-        @doc.css("[name]").select do |el|
+        inline_elements = @doc.css("[name]").select do |el|
           el["name"].to_s.include?(":") && el["contextref"]
-        end.map do |el|
+        end
+        inline_elements.map do |el|
           {
             name: el["name"],
             value: el.text.strip,
@@ -114,7 +113,7 @@ module Edgar
 
       private
 
-      def parse_inline(content)
+      def parse_document(content)
         Nokogiri::HTML(content)
       end
     end

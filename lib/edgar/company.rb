@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module Edgar
   class Company < Entity
     attr_reader :ticker
@@ -15,11 +17,11 @@ module Edgar
       data.tickers
     end
 
-    def get_ticker
+    def primary_ticker
       tickers.first
     end
 
-    def get_exchanges
+    def exchanges
       data.exchanges
     end
 
@@ -35,7 +37,7 @@ module Edgar
       data.fiscal_year_end
     end
 
-    def get_financials
+    def financials
       facts = EntityFacts.new(cik: @cik)
       facts.income_statement if facts.available?
     end
@@ -63,7 +65,7 @@ module Edgar
       "#<Company #{ticker_str} (#{@cik})>"
     end
 
-    TICKER_CACHE = {}
+    TICKER_CACHE = {} # rubocop:disable Style/MutableConstant
 
     def self.lookup_cik(ticker)
       return TICKER_CACHE[ticker.upcase] if TICKER_CACHE.key?(ticker.upcase)

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module Edgar
   class FilingIndex
     IndexEntry = Struct.new(:form, :company, :cik, :filing_date, :accession_number, keyword_init: true)
@@ -53,7 +55,6 @@ module Edgar
 
       entries
     end
-
     INDEX_LINE_RE = /\A(.+?)\s{2,}(\S{1,20})\s{2,}(\d{1,10})\s{2,}(\d{4}-\d{2}-\d{2})\s{2,}(\S+)\s*\z/
 
     def parse_index_row(line)

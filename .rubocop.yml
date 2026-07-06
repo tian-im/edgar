@@ -10,9 +10,6 @@ AllCops:
 Style/StringLiterals:
   EnforcedStyle: double_quotes
 
-Style/FrozenStringLiteralComment:
-  Enabled: false
-
 Style/Documentation:
   Enabled: false
 
@@ -45,9 +42,6 @@ Metrics/CyclomaticComplexity:
 Metrics/PerceivedComplexity:
   Max: 30
 
-Style/MultilineBlockChain:
-  Enabled: false
-
 Style/RescueModifier:
   Enabled: false
 
@@ -60,22 +54,10 @@ Naming/PredicatePrefix:
 Naming/PredicateMethod:
   Enabled: false
 
-Naming/MethodParameterName:
-  Enabled: false
-
-Lint/UnusedMethodArgument:
-  Enabled: false
-
-Lint/MissingSuper:
-  Enabled: false
-
 Lint/UselessConstantScoping:
   Enabled: false
 
 Style/SafeNavigationChainLength:
-  Enabled: false
-
-Style/IfUnlessModifier:
   Enabled: false
 
 Layout/SpaceInsideHashLiteralBraces:
@@ -93,19 +75,7 @@ Layout/EmptyLineAfterGuardClause:
 Style/WordArray:
   Enabled: false
 
-Style/MutableConstant:
-  Enabled: false
-
 Style/NumericPredicate:
-  Enabled: false
-
-Style/SafeNavigation:
-  Enabled: false
-
-Naming/MethodName:
-  Enabled: false
-
-Naming/AccessorMethodName:
   Enabled: false
 
 Metrics/ParameterLists:

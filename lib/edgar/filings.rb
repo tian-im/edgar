@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module Edgar
   class Filings
     include Enumerable
@@ -41,24 +43,24 @@ module Edgar
       @entries.empty?
     end
 
-    def latest(n = 1)
+    def latest(count = 1)
       sorted = @entries.sort_by(&:filing_date).reverse
-      Filings.new(sorted.first(n), original_state: @original_state)
+      Filings.new(sorted.first(count), original_state: @original_state)
     end
 
-    def head(n = 10)
-      Filings.new(@entries.first(n), original_state: @original_state)
+    def head(count = 10)
+      Filings.new(@entries.first(count), original_state: @original_state)
     end
 
-    def tail(n = 10)
-      Filings.new(@entries.last(n), original_state: @original_state)
+    def tail(count = 10)
+      Filings.new(@entries.last(count), original_state: @original_state)
     end
 
-    def sample(n = 1)
-      Filings.new(@entries.sample(n), original_state: @original_state)
+    def sample(count = 1)
+      Filings.new(@entries.sample(count), original_state: @original_state)
     end
 
-    def filter(form: nil, amendments: nil, filing_date: nil, cik: nil, ticker: nil)
+    def filter(form: nil, _amendments: nil, filing_date: nil, cik: nil, _ticker: nil)
       filtered = @entries.select do |f|
         match = true
         match &= f.form == form if form
@@ -90,7 +92,7 @@ module Edgar
       end
     end
 
-    def self.from_quarter(year, quarter, type: "company")
+    def self.from_quarter(year, quarter, _type: "company")
       entries = FilingIndex.for(year, quarter)
       new(entries)
     end

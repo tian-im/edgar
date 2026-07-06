@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module Edgar
   class Attachment
     EXHIBIT_DESCRIPTIONS = {

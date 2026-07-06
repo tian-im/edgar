@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "faraday"
 require "faraday/retry"
 require "json"
@@ -85,7 +87,6 @@ module Edgar
 
       response
     end
-
     GZIP_MAGIC = [0x1f, 0x8b].freeze
 
     def decompress_body(url, body, headers)

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "zeitwerk"
 require "json"
 require "zlib"
@@ -23,6 +25,7 @@ module Edgar
       yield(self)
     end
 
+    # rubocop:disable Naming/MethodName
     def Company(identifier)
       if identifier.is_a?(Integer) || identifier.to_s.match?(/^\d+$/)
         Company.new(cik: identifier.to_i)
@@ -30,6 +33,7 @@ module Edgar
         Company.new(ticker: identifier.to_s)
       end
     end
+    # rubocop:enable Naming/MethodName
 
     def get_filings(year, quarter)
       Filings.from_quarter(year, quarter)

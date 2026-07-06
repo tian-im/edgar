@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module Edgar
   class Filing
     attr_reader :cik, :company, :form, :filing_date, :accession_number

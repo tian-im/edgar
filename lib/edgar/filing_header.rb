@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module Edgar
   class FilingHeader
     attr_reader :raw_text, :fields
@@ -126,7 +128,7 @@ module Edgar
       markers
     end
 
-    def self.find_sections(sgml_text, form_type: nil)
+    def self.find_sections(sgml_text, form_type: nil) # rubocop:disable Lint/UnusedMethodArgument
       extract_sections(sgml_text)
     end
   end

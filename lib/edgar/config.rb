@@ -1,7 +1,9 @@
+# frozen_string_literal: true
+
 module Edgar
   module Config
-    SEC_BASE_URL = "https://www.sec.gov".freeze
-    SEC_DATA_URL = "https://data.sec.gov".freeze
+    SEC_BASE_URL = "https://www.sec.gov"
+    SEC_DATA_URL = "https://data.sec.gov"
     SEC_ARCHIVE_URL = "#{SEC_BASE_URL}/Archives/edgar".freeze
 
     EDGAR_RATE_LIMIT_PER_SEC = 9

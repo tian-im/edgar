@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module Edgar
   class EntityFacts
     attr_reader :cik, :raw
@@ -45,7 +47,7 @@ module Edgar
       values
     end
 
-    def list_concepts(search: nil, statement: nil, limit: nil)
+    def list_concepts(search: nil, _statement: nil, limit: nil)
       result = us_gaap.keys.map { |k| { name: k, label: us_gaap[k]["label"] } }
 
       if search

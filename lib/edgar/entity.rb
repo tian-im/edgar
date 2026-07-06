@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module Edgar
   class Entity
     attr_reader :cik, :name
@@ -36,7 +38,7 @@ module Edgar
       data.business_address
     end
 
-    def get_filings(form: nil, year: nil, quarter: nil, accession_number: nil, filing_date: nil, amendments: true)
+    def get_filings(form: nil, year: nil, quarter: nil, accession_number: nil, _filing_date: nil, _amendments: true)
       filings = if year && quarter
                   Filings.from_quarter(year, quarter)
                 else
