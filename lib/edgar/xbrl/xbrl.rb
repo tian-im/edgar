@@ -1,0 +1,122 @@
+require "nokogiri"
+
+module Edgar
+  module XBRL
+    class XBRL
+      attr_reader :raw
+
+      def initialize(xml_content)
+        @raw = xml_content
+        @doc = parse(xml_content)
+      end
+
+      def context_refs
+        @doc.css("context").map { |ctx|
+          id = ctx["id"]
+          entity = ctx.at_css("entity")
+          period = ctx.at_css("period")
+          {
+            id: id,
+            entity: entity&.text&.strip,
+            start_date: period&.at_css("startDate")&.text&.strip,
+            end_date: period&.at_css("endDate")&.text&.strip,
+            instant: period&.at_css("instant")&.text&.strip
+          }
+        }
+      end
+
+      def facts
+        @doc.xpath("//*[local-name() != 'context' and local-name() != 'unit' and local-name() != 'schemaRef' and local-name() != 'linkbaseRef']").select { |el|
+          el.namespace && el.namespace.href&.include?("xbrl")
+        }.map { |el|
+          {
+            name: el.name,
+            namespace: el.namespace&.href,
+            value: el.text.strip,
+            context_ref: el["contextRef"],
+            unit_ref: el["unitRef"],
+            decimals: el["decimals"],
+            signature: el["signature"]
+          }
+        }
+      end
+
+      def units
+        @doc.css("unit").map { |u|
+          { id: u["id"], measure: u.at_css("measure")&.text&.strip }
+        }
+      end
+
+      def financial_concepts
+        us_gaap_ns = @doc.namespaces.find { |_, v| v&.include?("us-gaap") }
+        return [] unless us_gaap_ns
+
+        prefix = us_gaap_ns[0].sub("xmlns:", "")
+        @doc.xpath("//#{prefix}:*").map { |el|
+          {
+            name: el.name,
+            value: el.text.strip,
+            context_ref: el["contextRef"],
+            unit_ref: el["unitRef"]
+          }
+        }
+      end
+
+      def to_s
+        "#<XBRL facts=#{facts.length}>"
+      end
+
+      private
+
+      def parse(content)
+        Nokogiri::XML(content) { |config| config.strict.noblanks }
+      rescue Nokogiri::XML::SyntaxError
+        Nokogiri::XML(content)
+      end
+    end
+
+    class InlineXBRL < XBRL
+      def initialize(html_content)
+        @raw = html_content
+        @doc = parse_inline(html_content)
+      end
+
+      def facts
+        @doc.css("[name]").select { |el|
+          el["name"].to_s.include?(":") && el["contextref"]
+        }.map { |el|
+          {
+            name: el["name"],
+            value: el.text.strip,
+            context_ref: el["contextref"],
+            unit_ref: el["unitref"],
+            decimals: el["decimals"],
+            format: el["format"],
+            scale: el["scale"]
+          }
+        }
+      end
+
+      def context_refs
+        @doc.css("context").map { |ctx|
+          {
+            id: ctx["id"],
+            start_date: ctx.at_css("startDate")&.text&.strip,
+            end_date: ctx.at_css("endDate")&.text&.strip,
+            instant: ctx.at_css("instant")&.text&.strip
+          }
+        }
+      end
+
+      def financial_concepts
+        facts.select { |f| f[:name]&.include?("us-gaap") || f[:name]&.include?("dei") }
+      end
+
+      private
+
+      def parse_inline(content)
+        Nokogiri::HTML(content)
+      end
+    end
+  end
+end
