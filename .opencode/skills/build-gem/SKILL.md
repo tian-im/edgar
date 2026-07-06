@@ -6,10 +6,10 @@ Build and verify the Edgar gem.
 
 ```bash
 # Build the gem
-gem build edgar.gemspec
+gem build ruby-edgar.gemspec
 
 # Install locally
-gem install edgar-0.1.0.gem
+gem install ruby-edgar-0.1.0.gem
 
 # Verify it loads
 ruby -e 'require "edgar"; puts Edgar.version'
@@ -18,5 +18,5 @@ ruby -e 'require "edgar"; puts Edgar.version'
 ## Cleanup
 
 ```bash
-rm -f edgar-*.gem
+rm -f ruby-edgar-*.gem
 ```

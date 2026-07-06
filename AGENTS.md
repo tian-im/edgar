@@ -5,7 +5,7 @@
 A Ruby library for accessing SEC EDGAR filings. Port of the Python [edgartools](https://github.com/dgunning/edgartools) library.
 
 ```
-Bundle:  edgar 0.1.0
+Bundle:  ruby-edgar 0.1.0
 Ruby:    >= 3.0
 License: MIT
 ```
@@ -58,7 +58,7 @@ Edgar.Company("AAPL")
 ```bash
 bundle install
 bundle exec rspec        # tests (300 examples, 100% line coverage)
-gem build edgar.gemspec  # build gem
+gem build ruby-edgar.gemspec  # build gem
 ```
 
 ## Pre-commit Hook
