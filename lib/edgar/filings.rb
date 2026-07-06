@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module Edgar
+  # Enumerable collection of Filing objects with filter, sort, and summary.
   class Filings
     include Enumerable
 

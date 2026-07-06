@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 module Edgar
+  # Form-type dispatching: maps filing forms to specialized data objects.
   module DataObjects
+    # Base class for form-specific data wrappers.
     class Base
       attr_reader :filing
 
@@ -30,6 +32,7 @@ module Edgar
       end
     end
 
+    # Wraps a 10-K annual filing with section accessors.
     class TenK < Base
       def items
         @filing.sections
@@ -52,6 +55,7 @@ module Edgar
       end
     end
 
+    # Wraps a 10-Q quarterly filing with section accessors.
     class TenQ < Base
       def items
         @filing.sections
@@ -66,6 +70,7 @@ module Edgar
       end
     end
 
+    # Wraps a Form 4 insider trading filing.
     class Form4 < Base
       def transactions
         @filing.xbrl&.financial_concepts || []
@@ -76,6 +81,7 @@ module Edgar
       end
     end
 
+    # Wraps an 8-K current report filing.
     class Form8K < Base
       def items
         @filing.sections
@@ -86,24 +92,29 @@ module Edgar
       end
     end
 
+    # Wraps a Schedule 13D beneficial ownership filing.
     class Schedule13D < Base
       def beneficial_owner
         @filing.header.filers.first
       end
     end
 
+    # Wraps a Schedule 13G beneficial ownership filing.
     class Schedule13G < Base
       def beneficial_owner
         @filing.header.filers.first
       end
     end
 
+    # Wraps an NPORT-P portfolio holding filing.
     class FormNport < Base
     end
 
+    # Wraps a Form 13F institutional holdings filing.
     class Form13F < Base
     end
 
+    # Wraps a filing summary report.
     class FilingSummary < Base
     end
 

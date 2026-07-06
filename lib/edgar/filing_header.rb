@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module Edgar
+  # Parses the <SEC-HEADER> section of an SEC filing text.
   class FilingHeader
     attr_reader :raw_text, :fields
 
@@ -94,6 +95,7 @@ module Edgar
     end
   end
 
+  # Extracts section markers (Item 1, Item 1A, etc.) from filing text.
   class FilingSections
     SECTION_MARKERS = {
       "1" => "Business",

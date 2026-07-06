@@ -7,6 +7,7 @@ require "zlib"
 require "stringio"
 
 module Edgar
+  # Faraday-based HTTP client with rate limiting, retries, and gzip handling.
   class HTTPClient
     class RateLimitError < StandardError; end
     class SslVerificationError < StandardError; end
@@ -46,6 +47,8 @@ module Edgar
       body = decompress_body(url, response.body, response.headers)
       JSON.parse(body)
     end
+
+    GZIP_MAGIC = [0x1f, 0x8b].freeze
 
     private
 
@@ -87,7 +90,6 @@ module Edgar
 
       response
     end
-    GZIP_MAGIC = [0x1f, 0x8b].freeze
 
     def decompress_body(url, body, headers)
       content_encoding = headers["content-encoding"].to_s.downcase

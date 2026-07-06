@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module Edgar
+  # Fetches and parses SEC submissions JSON for a CIK entity.
   class EntityData
     attr_reader :cik, :raw
 
@@ -61,19 +62,19 @@ module Edgar
       @raw["stateOfIncorporation"]
     end
 
-    def is_company
+    def company?
       %w[operating company].include?(entity_type)
     end
 
-    def is_individual
+    def individual?
       entity_type == "individual"
     end
 
-    def is_bdc
+    def bdc?
       entity_type == "bdc"
     end
 
-    def not_found
+    def not_found?
       @raw.key?("error") || @raw.empty?
     end
 
@@ -109,6 +110,7 @@ module Edgar
     end
   end
 
+  # Mailing or business address parsed from SEC entity data.
   class Address
     attr_reader :street1, :street2, :city, :state_or_country, :zipcode, :state_or_country_desc
 

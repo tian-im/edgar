@@ -3,6 +3,7 @@
 require "nokogiri"
 
 module Edgar
+  # Parses the SEC filing HTML index page listing document attachments.
   class FilingHomepage
     attr_reader :url, :soup, :attachments
 
@@ -17,11 +18,11 @@ module Edgar
     end
 
     def documents
-      @attachments.select { |a| a.is_html? || a.is_text? }
+      @attachments.select { |a| a.html? || a.text? }
     end
 
     def datafiles
-      @attachments.select(&:is_xml?)
+      @attachments.select(&:xml?)
     end
 
     def primary_documents

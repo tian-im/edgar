@@ -13,6 +13,7 @@ loader.inflector.inflect(
 )
 loader.setup
 
+# Main entry point for the Edgar library providing SEC EDGAR filing access.
 module Edgar
   class << self
     def http_client

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module Edgar
+  # A single SEC filing: form type, date, text, attachments, and XBRL data.
   class Filing
     attr_reader :cik, :company, :form, :filing_date, :accession_number
 
@@ -18,7 +19,7 @@ module Edgar
       [@cik]
     end
 
-    def is_multi_entity?
+    def multi_entity?
       all_ciks.length > 1
     end
 

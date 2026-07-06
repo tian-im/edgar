@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module Edgar
+  # Base class wrapping SEC submissions API data for a CIK entity.
   class Entity
     attr_reader :cik, :name
 
@@ -19,15 +20,15 @@ module Edgar
     end
 
     def company?
-      data.is_company
+      data.company?
     end
 
     def individual?
-      data.is_individual
+      data.individual?
     end
 
     def not_found?
-      data.not_found
+      data.not_found?
     end
 
     def mailing_address

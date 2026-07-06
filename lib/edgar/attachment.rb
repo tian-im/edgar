@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module Edgar
+  # Represents a single file attachment within an SEC filing.
   class Attachment
     EXHIBIT_DESCRIPTIONS = {
       "10-K" => "Annual Report",
@@ -41,20 +42,20 @@ module Edgar
       File.extname(@document).downcase
     end
 
-    def is_text?
+    def text?
       extension == ".txt" || document_type&.include?("TEXT")
     end
 
-    def is_xml?
+    def xml?
       [".xml", ".xsl"].include?(extension)
     end
 
-    def is_html?
+    def html?
       [".htm", ".html"].include?(extension)
     end
 
-    def is_binary?
-      !is_text? && !is_xml? && !is_html?
+    def binary?
+      !text? && !xml? && !html?
     end
 
     def empty?

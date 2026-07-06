@@ -4,6 +4,7 @@ require "nokogiri"
 
 module Edgar
   module XBRL
+    # Parses XBRL XML documents for financial fact extraction.
     class XBRL
       attr_reader :raw
 
@@ -17,12 +18,15 @@ module Edgar
           id = ctx["id"]
           entity = ctx.at_css("entity")
           period = ctx.at_css("period")
+          start_el = period&.at_css("startDate")
+          end_el = period&.at_css("endDate")
+          instant_el = period&.at_css("instant")
           {
             id: id,
             entity: entity&.text&.strip,
-            start_date: period&.at_css("startDate")&.text&.strip,
-            end_date: period&.at_css("endDate")&.text&.strip,
-            instant: period&.at_css("instant")&.text&.strip
+            start_date: start_el&.text&.strip,
+            end_date: end_el&.text&.strip,
+            instant: instant_el&.text&.strip
           }
         end
       end
@@ -78,6 +82,7 @@ module Edgar
       end
     end
 
+    # Parses Inline XBRL (iXBRL) HTML documents with embedded financial facts.
     class InlineXBRL < XBRL
       def facts
         inline_elements = @doc.css("[name]").select do |el|

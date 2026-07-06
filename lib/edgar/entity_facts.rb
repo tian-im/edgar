@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module Edgar
+  # XBRL financial facts (US-GAAP, IFRS, DEI) for a CIK entity.
   class EntityFacts
     attr_reader :cik, :raw
 

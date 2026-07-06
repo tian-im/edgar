@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 RSpec.describe Edgar::Filing do
   subject(:filing) { build_filing }
 
@@ -22,9 +24,9 @@ RSpec.describe Edgar::Filing do
     end
   end
 
-  describe "#is_multi_entity?" do
+  describe "#multi_entity?" do
     it "returns false" do
-      expect(filing.is_multi_entity?).to be false
+      expect(filing.multi_entity?).to be false
     end
   end
 

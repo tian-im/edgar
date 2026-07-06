@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module Edgar
+  # SEC endpoint URLs, rate limit constants, and URL builder methods.
   module Config
     SEC_BASE_URL = "https://www.sec.gov"
     SEC_DATA_URL = "https://data.sec.gov"

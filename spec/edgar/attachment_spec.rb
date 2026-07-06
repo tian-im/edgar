@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 RSpec.describe Edgar::Attachment do
   subject(:attachment) do
     described_class.new(
@@ -32,63 +34,63 @@ RSpec.describe Edgar::Attachment do
     end
   end
 
-  describe "#is_text?" do
+  describe "#text?" do
     it "true for .txt" do
       att = described_class.new(sequence_number: 1, document: "file.txt")
-      expect(att.is_text?).to be true
+      expect(att.text?).to be true
     end
 
     it "true for TEXT type" do
       att = described_class.new(sequence_number: 1, document_type: "TEXT")
-      expect(att.is_text?).to be true
+      expect(att.text?).to be true
     end
 
     it "false for html" do
-      expect(attachment.is_text?).to be false
+      expect(attachment.text?).to be false
     end
   end
 
-  describe "#is_xml?" do
+  describe "#xml?" do
     it "true for .xml" do
       att = described_class.new(sequence_number: 1, document: "data.xml")
-      expect(att.is_xml?).to be true
+      expect(att.xml?).to be true
     end
 
     it "true for .xsl" do
       att = described_class.new(sequence_number: 1, document: "style.xsl")
-      expect(att.is_xml?).to be true
+      expect(att.xml?).to be true
     end
 
     it "false for html" do
-      expect(attachment.is_xml?).to be false
+      expect(attachment.xml?).to be false
     end
   end
 
-  describe "#is_html?" do
+  describe "#html?" do
     it "true for .htm" do
-      expect(attachment.is_html?).to be true
+      expect(attachment.html?).to be true
     end
 
     it "true for .html" do
       att = described_class.new(sequence_number: 1, document: "page.html")
-      expect(att.is_html?).to be true
+      expect(att.html?).to be true
     end
 
     it "false for text" do
       att = described_class.new(sequence_number: 1, document: "file.txt")
-      expect(att.is_html?).to be false
+      expect(att.html?).to be false
     end
   end
 
-  describe "#is_binary?" do
+  describe "#binary?" do
     it "true for non-text/xml/html" do
       att = described_class.new(sequence_number: 1, document: "image.jpg")
-      expect(att.is_binary?).to be true
+      expect(att.binary?).to be true
     end
 
     it "false for text" do
       att = described_class.new(sequence_number: 1, document: "file.txt")
-      expect(att.is_binary?).to be false
+      expect(att.binary?).to be false
     end
   end
 

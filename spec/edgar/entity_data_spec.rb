@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 RSpec.describe Edgar::EntityData do
   subject(:entity_data) { described_class.new(cik: 320_193) }
 
@@ -99,33 +101,33 @@ RSpec.describe Edgar::EntityData do
     end
   end
 
-  describe "#is_company" do
+  describe "#company?" do
     it "returns true for operating" do
-      expect(entity_data.is_company).to be true
+      expect(entity_data.company?).to be true
     end
   end
 
-  describe "#is_individual" do
+  describe "#individual?" do
     it "returns false for operating" do
-      expect(entity_data.is_individual).to be false
+      expect(entity_data.individual?).to be false
     end
   end
 
-  describe "#is_bdc" do
+  describe "#bdc?" do
     it "returns false for operating" do
-      expect(entity_data.is_bdc).to be false
+      expect(entity_data.bdc?).to be false
     end
   end
 
-  describe "#not_found" do
+  describe "#not_found?" do
     it "returns false for valid data" do
-      expect(entity_data.not_found).to be false
+      expect(entity_data.not_found?).to be false
     end
 
     it "returns true when error key present" do
       stub_sec_json(Edgar::Config.submissions_url(320_193), { "error" => "not found" })
       data = described_class.new(cik: 320_193)
-      expect(data.not_found).to be true
+      expect(data.not_found?).to be true
     end
   end
 
@@ -159,7 +161,7 @@ RSpec.describe Edgar::EntityData do
     it "returns error hash on fetch failure" do
       stub_request(:get, Edgar::Config.submissions_url(320_193)).to_timeout
       data = described_class.new(cik: 320_193)
-      expect(data.not_found).to be true
+      expect(data.not_found?).to be true
     end
   end
 end

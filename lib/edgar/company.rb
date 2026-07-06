@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module Edgar
+  # A company identified by ticker symbol, extending Entity with SEC lookup.
   class Company < Entity
     attr_reader :ticker
 

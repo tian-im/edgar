@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module Edgar
+  # Enumerable collection of Attachment objects for a filing.
   class Attachments
     include Enumerable
 
@@ -41,11 +42,11 @@ module Edgar
 
     def primary_html_document
       sorted = sort_by(&:sequence_number)
-      sorted.find(&:is_html?)
+      sorted.find(&:html?)
     end
 
     def primary_xml_document
-      find(&:is_xml?)
+      find(&:xml?)
     end
 
     def xbrl_document
@@ -53,11 +54,11 @@ module Edgar
     end
 
     def datafiles
-      select(&:is_xml?)
+      select(&:xml?)
     end
 
     def documents
-      select { |a| a.is_html? || a.is_text? }
+      select { |a| a.html? || a.text? }
     end
 
     def to_s
