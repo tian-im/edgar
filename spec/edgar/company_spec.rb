@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 RSpec.describe Edgar::Company do
   before { stub_submissions }
 
@@ -134,6 +136,49 @@ RSpec.describe Edgar::Company do
       stub_tickers
       company = described_class.new(ticker: "AAPL")
       expect(company.to_s).to eq("#<Company AAPL (320193)>")
+    end
+  end
+
+  describe ".search" do
+    before do
+      described_class.clear_search_cache!
+      stub_sec_json(Edgar::Config.tickers_url, {
+                      "0" => { "cik_str" => 320_193, "ticker" => "AAPL", "title" => "Apple Inc." },
+                      "1" => { "cik_str" => 1_806_199, "ticker" => "GOOGL", "title" => "Alphabet Inc." },
+                      "2" => { "cik_str" => 1_087_864, "ticker" => "AAP", "title" => "Advance Auto Parts Inc." }
+                    })
+    end
+
+    it "finds companies by ticker" do
+      results = described_class.search("AAPL")
+      expect(results.length).to be >= 1
+      expect(results.first[:ticker]).to eq("AAPL")
+    end
+
+    it "finds companies by name" do
+      results = described_class.search("Apple")
+      expect(results.length).to be >= 1
+      expect(results.first[:ticker]).to eq("AAPL")
+    end
+
+    it "is case insensitive" do
+      results = described_class.search("aapl")
+      expect(results).not_to be_empty
+    end
+
+    it "respects limit" do
+      results = described_class.search("a", limit: 2)
+      expect(results.length).to be <= 2
+    end
+
+    it "returns empty for no matches" do
+      results = described_class.search("NoSuchCompanyXYZ123")
+      expect(results).to be_empty
+    end
+
+    it "returns empty for empty query" do
+      results = described_class.search("")
+      expect(results).to be_empty
     end
   end
 end

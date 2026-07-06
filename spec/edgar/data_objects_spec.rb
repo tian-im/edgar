@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 RSpec.describe Edgar::DataObjects do
   let(:filing) { build_filing }
 
@@ -20,6 +22,41 @@ RSpec.describe Edgar::DataObjects do
     it "returns Form4 for 4" do
       obj = described_class.for(build_filing(form: "4"))
       expect(obj).to be_a(Edgar::DataObjects::Form4)
+    end
+
+    it "returns Form3 for 3" do
+      obj = described_class.for(build_filing(form: "3"))
+      expect(obj).to be_a(Edgar::DataObjects::Form3)
+    end
+
+    it "returns Form5 for 5" do
+      obj = described_class.for(build_filing(form: "5"))
+      expect(obj).to be_a(Edgar::DataObjects::Form5)
+    end
+
+    it "returns ProxyStatement for DEF 14A" do
+      obj = described_class.for(build_filing(form: "DEF 14A"))
+      expect(obj).to be_a(Edgar::DataObjects::ProxyStatement)
+    end
+
+    it "returns S1 for S-1" do
+      obj = described_class.for(build_filing(form: "S-1"))
+      expect(obj).to be_a(Edgar::DataObjects::S1)
+    end
+
+    it "returns Form20F for 20-F" do
+      obj = described_class.for(build_filing(form: "20-F"))
+      expect(obj).to be_a(Edgar::DataObjects::Form20F)
+    end
+
+    it "returns Form6K for 6-K" do
+      obj = described_class.for(build_filing(form: "6-K"))
+      expect(obj).to be_a(Edgar::DataObjects::Form6K)
+    end
+
+    it "returns FormNCSR for N-CSR" do
+      obj = described_class.for(build_filing(form: "N-CSR"))
+      expect(obj).to be_a(Edgar::DataObjects::FormNCSR)
     end
 
     it "returns Form8K for 8-K" do
@@ -48,7 +85,7 @@ RSpec.describe Edgar::DataObjects do
     end
 
     it "returns Base for unknown form" do
-      obj = described_class.for(build_filing(form: "S-1"))
+      obj = described_class.for(build_filing(form: "XYZ-123"))
       expect(obj).to be_a(Edgar::DataObjects::Base)
     end
   end
@@ -166,6 +203,90 @@ RSpec.describe Edgar::DataObjects do
       stub_request(:get, obj.filing.filing_url).to_return(status: 200, body: sgml)
       owner = obj.beneficial_owner
       expect(owner["COMPANY DATA COMPANY CONFORMED NAME"]).to eq("Big Holder")
+    end
+  end
+
+  describe Edgar::DataObjects::Form3 do
+    subject(:obj) { described_class.new(build_filing(form: "3")) }
+
+    it "returns issuer_cik" do
+      expect(obj.issuer_cik).to eq(320_193)
+    end
+
+    it "formats to_s" do
+      expect(obj.to_s).to match(/Form3/)
+    end
+  end
+
+  describe Edgar::DataObjects::Form5 do
+    subject(:obj) { described_class.new(build_filing(form: "5")) }
+
+    it "returns issuer_cik" do
+      expect(obj.issuer_cik).to eq(320_193)
+    end
+  end
+
+  describe Edgar::DataObjects::ProxyStatement do
+    subject(:obj) { described_class.new(build_filing(form: "DEF 14A")) }
+
+    it "returns items" do
+      expect(obj.items).to be_a(Hash)
+    end
+
+    it "returns proposals" do
+      expect(obj.proposals).to be_a(Hash)
+    end
+
+    it "formats to_s" do
+      expect(obj.to_s).to match(/ProxyStatement/)
+    end
+  end
+
+  describe Edgar::DataObjects::S1 do
+    subject(:obj) { described_class.new(build_filing(form: "S-1")) }
+
+    it "returns items" do
+      expect(obj.items).to be_a(Hash)
+    end
+
+    it "returns business section" do
+      expect(obj.business).to be_nil
+    end
+
+    it "returns risk_factors" do
+      expect(obj.risk_factors).to be_nil
+    end
+
+    it "returns financial_statements" do
+      expect(obj.financial_statements).to be_nil
+    end
+
+    it "formats to_s" do
+      expect(obj.to_s).to match(/S1/)
+    end
+  end
+
+  describe Edgar::DataObjects::Form20F do
+    subject(:obj) { described_class.new(build_filing(form: "20-F")) }
+
+    it "returns items" do
+      expect(obj.items).to be_a(Hash)
+    end
+  end
+
+  describe Edgar::DataObjects::Form6K do
+    subject(:obj) { described_class.new(build_filing(form: "6-K")) }
+
+    it "returns items" do
+      expect(obj.items).to be_a(Hash)
+    end
+  end
+
+  describe Edgar::DataObjects::FormNCSR do
+    subject(:obj) { described_class.new(build_filing(form: "N-CSR")) }
+
+    it "formats to_s" do
+      expect(obj.to_s).to match(/FormNCSR/)
     end
   end
 end

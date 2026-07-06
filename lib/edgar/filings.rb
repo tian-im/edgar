@@ -5,9 +5,13 @@ module Edgar
   class Filings
     include Enumerable
 
-    attr_reader :entries, :original_state
+    attr_reader :entries, :original_state, :per_page
 
-    def initialize(entries = [], original_state: {})
+    def initialize(entries = [], original_state: {}, page_index: 0, per_page: 100,
+                   all_entries: nil)
+      @page_index = page_index
+      @per_page = per_page
+      @all_entries = all_entries
       @entries = entries.map do |e|
         if e.is_a?(Filing)
           e
@@ -21,6 +25,7 @@ module Edgar
           )
         end
       end.compact
+      @all_entries ||= @entries
       @original_state = original_state
     end
 
@@ -61,16 +66,73 @@ module Edgar
       Filings.new(@entries.sample(count), original_state: @original_state)
     end
 
-    def filter(form: nil, _amendments: nil, filing_date: nil, cik: nil, _ticker: nil)
+    def filter(form: nil, filing_date: nil, cik: nil, ticker: nil,
+               amendments: nil, date_start: nil, date_end: nil)
       filtered = @entries.select do |f|
         match = true
-        match &= f.form == form if form
+
+        if form
+          forms = Array(form)
+          match &= forms.include?(f.form)
+        end
+
         match &= f.cik == cik.to_i if cik
-        match &= f.filing_date == filing_date if filing_date
+
+        match &= f.company&.downcase&.include?(ticker.downcase) if ticker
+
+        if filing_date
+          fd = filing_date.is_a?(Date) ? filing_date : Date.parse(filing_date.to_s)
+          match &= f.filing_date == fd
+        end
+
+        if date_start
+          ds = date_start.is_a?(Date) ? date_start : Date.parse(date_start.to_s)
+          match &= f.filing_date >= ds
+        end
+
+        if date_end
+          de = date_end.is_a?(Date) ? date_end : Date.parse(date_end.to_s)
+          match &= f.filing_date <= de
+        end
+
+        match &= !f.form.to_s.end_with?("/A") if amendments == false
+
         match
       end
 
       Filings.new(filtered, original_state: @original_state)
+    end
+
+    def current_page
+      @page_index + 1
+    end
+
+    def page(num = nil, per_page: nil)
+      p = num || (@page_index + 1)
+      pp = per_page || @per_page
+      start_idx = (p - 1) * pp
+      page_entries = @all_entries[start_idx, pp] || []
+      Filings.new(page_entries, original_state: @original_state,
+                                page_index: p - 1, per_page: pp,
+                                all_entries: @all_entries)
+    end
+
+    def next_page
+      next_start = (@page_index + 1) * @per_page
+      return self if next_start >= @all_entries.length
+
+      page(@page_index + 2)
+    end
+
+    def previous_page
+      return self if @page_index.zero?
+
+      page(@page_index)
+    end
+
+    def total_pages(per_page: nil)
+      pp = per_page || @per_page
+      pp.positive? ? (@all_entries.length.to_f / pp).ceil : 0
     end
 
     def group_by_form

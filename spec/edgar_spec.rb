@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 RSpec.describe Edgar do
   describe ".http_client" do
     it "returns an HTTPClient singleton" do
@@ -78,6 +80,21 @@ RSpec.describe Edgar do
       yielded = nil
       Edgar.configure { |c| yielded = c }
       expect(yielded).to eq(Edgar)
+    end
+  end
+
+  describe ".find_company" do
+    before do
+      Edgar::Company.clear_search_cache!
+      stub_sec_json(Edgar::Config.tickers_url, {
+                      "0" => { "cik_str" => 320_193, "ticker" => "AAPL", "title" => "Apple Inc." }
+                    })
+    end
+
+    it "delegates to Company.search" do
+      results = Edgar.find_company("Apple")
+      expect(results).to be_an(Array)
+      expect(results.first[:ticker]).to eq("AAPL")
     end
   end
 end

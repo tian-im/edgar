@@ -61,23 +61,60 @@ module Edgar
     end
 
     TICKER_CACHE = {} # rubocop:disable Style/MutableConstant
+    COMPANY_DATA_CACHE = [] # rubocop:disable Style/MutableConstant
 
     def self.lookup_cik(ticker)
       return TICKER_CACHE[ticker.upcase] if TICKER_CACHE.key?(ticker.upcase)
 
-      url = Config.tickers_url
-      data = Edgar.http_client.download_json(url)
+      data = load_company_data
       mapping = {}
 
-      data.each_value do |entry|
-        t = entry["ticker"]
-        mapping[t] = entry["cik_str"]
+      data.each do |entry|
+        t = entry[:ticker]
+        mapping[t] = entry[:cik]
       end
 
       cik = mapping[ticker.upcase]
       TICKER_CACHE[ticker.upcase] = cik if cik
       cik
     end
+
+    def self.search(query, limit: 10)
+      return [] if query.nil? || query.strip.empty?
+
+      data = load_company_data
+      q = query.strip.downcase
+
+      matches = data.select do |entry|
+        entry[:ticker].downcase.include?(q) ||
+          entry[:title].downcase.include?(q)
+      end
+
+      matches.first(limit)
+    end
+
+    def self.load_company_data
+      return COMPANY_DATA_CACHE unless COMPANY_DATA_CACHE.empty?
+
+      url = Config.tickers_url
+      raw = Edgar.http_client.download_json(url)
+
+      raw.each_value do |entry|
+        COMPANY_DATA_CACHE << {
+          cik: entry["cik_str"].to_i,
+          ticker: entry["ticker"],
+          title: entry["title"]
+        }
+      end
+
+      COMPANY_DATA_CACHE
+    end
+
+    def self.clear_search_cache!
+      COMPANY_DATA_CACHE.clear
+    end
+
+    private_class_method :load_company_data
 
     private
 

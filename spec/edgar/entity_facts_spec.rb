@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 RSpec.describe Edgar::EntityFacts do
   let(:facts_data) do
     {
@@ -16,7 +18,73 @@ RSpec.describe Edgar::EntityFacts do
             "label" => "Net Income (Loss)",
             "units" => {
               "USD" => [
-                { "end" => "2024-09-28", "val" => 93_736_000_000 }
+                { "end" => "2024-09-28", "val" => 93_736_000_000 },
+                { "end" => "2023-09-30", "val" => 96_995_000_000 }
+              ]
+            }
+          },
+          "GrossProfit" => {
+            "label" => "Gross Profit",
+            "units" => {
+              "USD" => [
+                { "end" => "2024-09-28", "val" => 183_000_000_000 }
+              ]
+            }
+          },
+          "OperatingIncomeLoss" => {
+            "label" => "Operating Income (Loss)",
+            "units" => {
+              "USD" => [
+                { "end" => "2024-09-28", "val" => 120_000_000_000 },
+                { "end" => "2023-09-30", "val" => 114_000_000_000 }
+              ]
+            }
+          },
+          "Assets" => {
+            "label" => "Assets",
+            "units" => {
+              "USD" => [
+                { "end" => "2024-09-28", "val" => 350_000_000_000 }
+              ]
+            }
+          },
+          "Liabilities" => {
+            "label" => "Liabilities",
+            "units" => {
+              "USD" => [
+                { "end" => "2024-09-28", "val" => 250_000_000_000 }
+              ]
+            }
+          },
+          "StockholdersEquity" => {
+            "label" => "Stockholders Equity",
+            "units" => {
+              "USD" => [
+                { "end" => "2024-09-28", "val" => 100_000_000_000 }
+              ]
+            }
+          },
+          "NetCashProvidedByUsedInOperatingActivities" => {
+            "label" => "Net Cash Provided by Operating Activities",
+            "units" => {
+              "USD" => [
+                { "end" => "2024-09-28", "val" => 110_000_000_000 }
+              ]
+            }
+          },
+          "PaymentsToAcquirePropertyPlantAndEquipment" => {
+            "label" => "Payments to Acquire PP&E",
+            "units" => {
+              "USD" => [
+                { "end" => "2024-09-28", "val" => -10_000_000_000 }
+              ]
+            }
+          },
+          "EarningsPerShareDiluted" => {
+            "label" => "Earnings Per Share, Diluted",
+            "units" => {
+              "USD" => [
+                { "end" => "2024-09-28", "val" => 6.5 }
               ]
             }
           }
@@ -77,7 +145,8 @@ RSpec.describe Edgar::EntityFacts do
 
   describe "#concepts" do
     it "returns combined us-gaap and ifrs-full concept names" do
-      expect(facts.concepts).to contain_exactly("Revenues", "NetIncomeLoss")
+      expect(facts.concepts.length).to be > 0
+      expect(facts.concepts).to include("Revenues", "NetIncomeLoss")
     end
   end
 
@@ -134,8 +203,9 @@ RSpec.describe Edgar::EntityFacts do
 
     it "filters by search on label" do
       list = facts.list_concepts(search: "Loss")
-      expect(list.length).to eq(1)
-      expect(list.first[:name]).to eq("NetIncomeLoss")
+      expect(list.length).to be >= 1
+      names = list.map { |c| c[:name] }
+      expect(names).to include("NetIncomeLoss")
     end
 
     it "respects limit" do
@@ -155,15 +225,202 @@ RSpec.describe Edgar::EntityFacts do
   describe "#balance_sheet" do
     it "extracts balance sheet concepts" do
       result = facts.balance_sheet(periods: 1)
-      # These don't exist in test data, so the keys won't be present
-      expect(result).to be_a(Hash)
+      expect(result).to have_key("Assets")
     end
   end
 
   describe "#cashflow_statement" do
     it "extracts cash flow concepts" do
       result = facts.cashflow_statement(periods: 1)
-      expect(result).to be_a(Hash)
+      expect(result).to have_key("NetCashProvidedByUsedInOperatingActivities")
+    end
+  end
+
+  describe "standardized financial accessors" do
+    describe "#get_revenue" do
+      it "returns revenue values" do
+        v = facts.get_revenue
+        expect(v).to be_an(Array)
+        expect(v.first["val"]).to eq(391_035_000_000)
+      end
+
+      it "returns nil when missing" do
+        stub_sec_json(Edgar::Config.company_facts_url(320_193), { "facts" => { "us-gaap" => {} } })
+        ef = described_class.new(cik: 320_193)
+        expect(ef.get_revenue).to be_nil
+      end
+    end
+
+    describe "#get_net_income" do
+      it "returns net income values" do
+        v = facts.get_net_income
+        expect(v).to be_an(Array)
+        expect(v.first["val"]).to eq(93_736_000_000)
+      end
+
+      it "returns nil when missing" do
+        stub_sec_json(Edgar::Config.company_facts_url(320_193), { "facts" => { "us-gaap" => {} } })
+        expect(described_class.new(cik: 320_193).get_net_income).to be_nil
+      end
+    end
+
+    describe "#get_operating_income" do
+      it "returns operating income values" do
+        v = facts.get_operating_income
+        expect(v).to be_an(Array)
+        expect(v.first["val"]).to eq(120_000_000_000)
+      end
+    end
+
+    describe "#get_total_assets" do
+      it "returns total assets" do
+        v = facts.get_total_assets
+        expect(v).to be_an(Array)
+        expect(v.first["val"]).to eq(350_000_000_000)
+      end
+    end
+
+    describe "#get_total_liabilities" do
+      it "returns total liabilities" do
+        v = facts.get_total_liabilities
+        expect(v).to be_an(Array)
+        expect(v.first["val"]).to eq(250_000_000_000)
+      end
+    end
+
+    describe "#get_stockholders_equity" do
+      it "returns stockholders equity" do
+        v = facts.get_stockholders_equity
+        expect(v).to be_an(Array)
+        expect(v.first["val"]).to eq(100_000_000_000)
+      end
+    end
+
+    describe "#get_operating_cash_flow" do
+      it "returns operating cash flow" do
+        v = facts.get_operating_cash_flow
+        expect(v).to be_an(Array)
+        expect(v.first["val"]).to eq(110_000_000_000)
+      end
+    end
+
+    describe "#get_free_cash_flow" do
+      it "calculates FCF from operating CF + capex" do
+        v = facts.get_free_cash_flow
+        expect(v).to be_an(Array)
+        expect(v.first["val"]).to eq(100_000_000_000)
+      end
+
+      it "returns nil when missing capex" do
+        stub_sec_json(Edgar::Config.company_facts_url(320_193), {
+                        "facts" => {
+                          "us-gaap" => {
+                            "NetCashProvidedByUsedInOperatingActivities" => {
+                              "label" => "Op CF", "units" => { "USD" => [{ "end" => "2024-09-28", "val" => 100 }] }
+                            }
+                          }
+                        }
+                      })
+        expect(described_class.new(cik: 320_193).get_free_cash_flow).to be_nil
+      end
+    end
+
+    describe "#get_gross_profit" do
+      it "returns gross profit" do
+        v = facts.get_gross_profit
+        expect(v).to be_an(Array)
+        expect(v.first["val"]).to eq(183_000_000_000)
+      end
+    end
+
+    describe "#get_earnings_per_share" do
+      it "returns diluted EPS" do
+        v = facts.get_earnings_per_share
+        expect(v).to be_an(Array)
+        expect(v.first["val"]).to eq(6.5)
+      end
+    end
+  end
+
+  describe "TTM calculations" do
+    describe "#ttm" do
+      it "calculates TTM for a concept with sufficient data" do
+        result = facts.ttm("Revenues")
+        expect(result).to be_a(Hash)
+        expect(result).to have_key("val")
+        expect(result).to have_key("end")
+      end
+
+      it "returns nil with insufficient data" do
+        result = facts.ttm("GrossProfit")
+        expect(result).to be_nil
+      end
+    end
+
+    describe "#ttm_revenue" do
+      it "returns TTM revenue" do
+        result = facts.ttm_revenue
+        expect(result).to be_a(Hash)
+        expect(result).to have_key("val")
+      end
+    end
+
+    describe "#ttm_net_income" do
+      it "returns TTM net income" do
+        result = facts.ttm_net_income
+        expect(result).to be_a(Hash)
+        expect(result).to have_key("val")
+      end
+    end
+
+    describe "#ttm_operating_income" do
+      it "returns TTM operating income" do
+        result = facts.ttm_operating_income
+        expect(result).to be_a(Hash)
+        expect(result).to have_key("val")
+      end
+    end
+
+    describe "TTM edge cases" do
+      it "handles concepts with non-12-month gap" do
+        non_annual = {
+          "facts" => {
+            "us-gaap" => {
+              "Revenues" => {
+                "label" => "Revenues",
+                "units" => { "USD" => [
+                  { "end" => "2024-09-28", "val" => 100 },
+                  { "end" => "2024-06-29", "val" => 90 }
+                ] }
+              }
+            }
+          }
+        }
+        stub_sec_json(Edgar::Config.company_facts_url(320_193), non_annual)
+        ef = described_class.new(cik: 320_193)
+        result = ef.ttm("Revenues")
+        expect(result).to be_a(Hash)
+        expect(result).to have_key("val")
+      end
+
+      it "handles months_diff > 12" do
+        stub_sec_json(Edgar::Config.company_facts_url(320_193), {
+                        "facts" => {
+                          "us-gaap" => {
+                            "Assets" => {
+                              "label" => "Assets",
+                              "units" => { "USD" => [
+                                { "end" => "2024-09-28", "val" => 350 },
+                                { "end" => "2022-09-30", "val" => 300 }
+                              ] }
+                            }
+                          }
+                        }
+                      })
+        ef = described_class.new(cik: 320_193)
+        result = ef.ttm("Assets")
+        expect(result).to be_a(Hash)
+      end
     end
   end
 

@@ -39,15 +39,22 @@ module Edgar
       data.business_address
     end
 
-    def get_filings(form: nil, year: nil, quarter: nil, accession_number: nil, _filing_date: nil, _amendments: true)
+    def get_filings(form: nil, year: nil, quarter: nil, accession_number: nil,
+                    filing_date: nil, amendments: nil, date_start: nil, date_end: nil)
       filings = if year && quarter
                   Filings.from_quarter(year, quarter)
                 else
                   Filings.new([], original_state: {})
                 end
 
-      filings = filings.filter(form: form) if form
-      filings = filings.filter(cik: @cik)
+      filings = filings.filter(
+        form: form,
+        filing_date: filing_date,
+        cik: @cik,
+        amendments: amendments,
+        date_start: date_start,
+        date_end: date_end
+      )
 
       if accession_number
         filing = filings.find { |f| f.accession_number == accession_number }

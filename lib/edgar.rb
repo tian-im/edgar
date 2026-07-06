@@ -44,6 +44,10 @@ module Edgar
       Entity.new(cik: cik)
     end
 
+    def find_company(name, limit: 10)
+      Company.search(name, limit: limit)
+    end
+
     def reset!
       @http_client = nil
     end
