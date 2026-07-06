@@ -17,9 +17,7 @@ module Edgar
       @http_client ||= HTTPClient.new
     end
 
-    def http_client=(client)
-      @http_client = client
-    end
+    attr_writer :http_client
 
     def configure
       yield(self)

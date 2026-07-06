@@ -1,0 +1,183 @@
+RSpec.describe Edgar::Filings do
+  let(:entries) do
+    [
+      build_filing(accession_number: "1", form: "10-K", filing_date: Date.new(2024, 9, 28)),
+      build_filing(accession_number: "2", form: "10-Q", filing_date: Date.new(2024, 6, 29)),
+      build_filing(accession_number: "3", form: "8-K", filing_date: Date.new(2024, 3, 15))
+    ]
+  end
+
+  subject(:filings) { described_class.new(entries) }
+
+  describe "#initialize" do
+    it "wraps Filing objects" do
+      expect(filings.length).to eq(3)
+    end
+
+    it "converts hashes to Filing objects" do
+      f = described_class.new([{ cik: 320_193, company: "Apple", form: "10-K", filing_date: "2024-09-28",
+                                 accession_number: "1" }])
+      expect(f.first).to be_a(Edgar::Filing)
+    end
+
+    it "converts IndexEntry objects to Filing objects" do
+      entry = Edgar::FilingIndex::IndexEntry.new(cik: 320_193, company: "Apple", form: "10-K",
+                                                 filing_date: "2024-09-28", accession_number: "1")
+      f = described_class.new([entry])
+      expect(f.first).to be_a(Edgar::Filing)
+    end
+
+    it "filters out nil entries" do
+      f = described_class.new([nil])
+      expect(f).to be_empty
+    end
+  end
+
+  describe "#each" do
+    it "iterates over entries" do
+      forms = filings.map(&:form)
+      expect(forms).to eq(%w[10-K 10-Q 8-K])
+    end
+  end
+
+  describe "#[]" do
+    it "access by integer index" do
+      expect(filings[0].form).to eq("10-K")
+    end
+
+    it "access by accession number" do
+      expect(filings["2"].form).to eq("10-Q")
+    end
+  end
+
+  describe "#empty?" do
+    it "returns false when entries exist" do
+      expect(filings.empty?).to be false
+    end
+
+    it "returns true when empty" do
+      expect(described_class.new.empty?).to be true
+    end
+  end
+
+  describe "#latest" do
+    it "returns most recent filing" do
+      latest = filings.latest
+      expect(latest.length).to eq(1)
+      expect(latest.first.form).to eq("10-K")
+    end
+
+    it "returns n most recent" do
+      latest = filings.latest(2)
+      expect(latest.length).to eq(2)
+      expect(latest.first.form).to eq("10-K")
+      expect(latest[1].form).to eq("10-Q")
+    end
+  end
+
+  describe "#head" do
+    it "returns first n entries" do
+      expect(filings.head(2).length).to eq(2)
+      expect(filings.head(2).first.form).to eq("10-K")
+    end
+  end
+
+  describe "#tail" do
+    it "returns last n entries" do
+      expect(filings.tail(2).length).to eq(2)
+      expect(filings.tail(2).first.form).to eq("10-Q")
+    end
+  end
+
+  describe "#sample" do
+    it "returns n random entries" do
+      result = filings.sample(2)
+      expect(result.length).to eq(2)
+    end
+  end
+
+  describe "#filter" do
+    it "filters by form" do
+      result = filings.filter(form: "10-Q")
+      expect(result.length).to eq(1)
+    end
+
+    it "filters by cik" do
+      result = filings.filter(cik: 320_193)
+      expect(result.length).to eq(3)
+    end
+
+    it "filters by filing_date" do
+      result = filings.filter(filing_date: Date.new(2024, 6, 29))
+      expect(result.length).to eq(1)
+    end
+
+    it "returns empty when no match" do
+      result = filings.filter(form: "S-1")
+      expect(result).to be_empty
+    end
+  end
+
+  describe "#group_by_form" do
+    it "groups filings by form type" do
+      groups = filings.group_by_form
+      expect(groups.keys).to contain_exactly("10-K", "10-Q", "8-K")
+      expect(groups["10-K"].length).to eq(1)
+    end
+  end
+
+  describe "#to_a" do
+    it "returns array of filings" do
+      expect(filings.to_a).to be_an(Array)
+      expect(filings.to_a.length).to eq(3)
+    end
+  end
+
+  describe "#to_hashes" do
+    it "returns array of hashes" do
+      hashes = filings.to_hashes
+      expect(hashes.first).to be_a(Hash)
+      expect(hashes.first[:form]).to eq("10-K")
+    end
+  end
+
+  describe "#summary" do
+    it "returns summary hash" do
+      summary = filings.summary
+      expect(summary[:count]).to eq(3)
+      expect(summary[:date_range]).to eq("2024-03-15 - 2024-09-28")
+      expect(summary[:form_counts]).to eq({ "10-K" => 1, "10-Q" => 1, "8-K" => 1 })
+    end
+
+    it "handles empty filings" do
+      summary = described_class.new.summary
+      expect(summary[:count]).to eq(0)
+      expect(summary[:date_range]).to eq("N/A")
+    end
+  end
+
+  describe ".from_quarter" do
+    it "loads from filing index" do
+      entries = [
+        Edgar::FilingIndex::IndexEntry.new(cik: 320_193, company: "Apple", form: "10-K", filing_date: "2024-09-28",
+                                           accession_number: "1")
+      ]
+      allow(Edgar::FilingIndex).to receive(:for).and_return(entries)
+      result = described_class.from_quarter(2024, 4)
+      expect(result.length).to eq(1)
+      expect(result.first).to be_a(Edgar::Filing)
+    end
+  end
+
+  describe ".from_years" do
+    it "loads from multiple years and quarters" do
+      entries = [
+        Edgar::FilingIndex::IndexEntry.new(cik: 320_193, company: "Apple", form: "10-K", filing_date: "2024-09-28",
+                                           accession_number: "1")
+      ]
+      allow(Edgar::FilingIndex).to receive(:for).and_return(entries)
+      result = described_class.from_years([2024], quarters: [4])
+      expect(result.length).to eq(1)
+    end
+  end
+end

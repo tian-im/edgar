@@ -1,0 +1,104 @@
+require "simplecov"
+SimpleCov.start do
+  add_filter "/spec/"
+end
+
+require "bundler/setup"
+require "edgar"
+require "webmock/rspec"
+require "json"
+require "date"
+require "stringio"
+require "zlib"
+
+WebMock.disable_net_connect!
+
+RSpec.configure do |config|
+  config.expect_with :rspec do |expectations|
+    expectations.include_chain_clauses_in_custom_matcher_descriptions = true
+  end
+
+  config.mock_with :rspec do |mocks|
+    mocks.verify_partial_doubles = true
+  end
+
+  config.shared_context_metadata_behavior = :apply_to_host_groups
+
+  config.before(:each) do
+    Edgar.reset!
+    Edgar.http_client = Edgar::HTTPClient.new(retries: 0)
+  end
+end
+
+def stub_sec_json(url, body)
+  stub_request(:get, url)
+    .to_return(status: 200, body: body.to_json, headers: { "Content-Type" => "application/json" })
+end
+
+def stub_sec_text(url, body)
+  stub_request(:get, url)
+    .to_return(status: 200, body: body, headers: {})
+end
+
+def stub_sec_gzip(url, body)
+  io = StringIO.new.tap(&:binmode)
+  gz = Zlib::GzipWriter.new(io)
+  gz.write(body)
+  gz.close
+  stub_request(:get, url)
+    .to_return(status: 200, body: io.string, headers: { "Content-Encoding" => "gzip" })
+end
+
+def stub_sec_error(url, status: 500)
+  stub_request(:get, url)
+    .to_return(status: status, body: "error")
+end
+
+def build_filing(overrides = {})
+  defaults = {
+    cik: 320_193,
+    company: "Apple Inc.",
+    form: "10-K",
+    filing_date: Date.new(2024, 9, 28),
+    accession_number: "0000320193-24-000123"
+  }
+  Edgar::Filing.new(**defaults, **overrides)
+end
+
+def stub_tickers
+  stub_sec_json(
+    Edgar::Config.tickers_url,
+    { "0" => { "cik_str" => 320_193, "ticker" => "AAPL" } }
+  )
+end
+
+def stub_submissions
+  stub_sec_json(
+    Edgar::Config.submissions_url(320_193),
+    {
+      "name" => "Apple Inc.",
+      "tickers" => ["AAPL"],
+      "exchanges" => ["Nasdaq"],
+      "sic" => 3571,
+      "sicDescription" => "Electronic Computers",
+      "entityType" => "operating",
+      "category" => "Large accelerated filer",
+      "fiscalYearEnd" => "0930",
+      "ein" => "12-3456789",
+      "phone" => "(123) 456-7890",
+      "website" => "https://apple.com",
+      "description" => "Consumer electronics",
+      "stateOfIncorporation" => "CA",
+      "addresses" => {
+        "mailing" => { "street1" => "1 Apple Park Way", "city" => "Cupertino", "stateOrCountry" => "CA",
+                       "zipCode" => "95014" },
+        "business" => { "street1" => "1 Apple Park Way", "city" => "Cupertino", "stateOrCountry" => "CA",
+                        "zipCode" => "95014" }
+      },
+      "filings" => {
+        "recent" => { "form" => ["10-K"], "filingDate" => ["2024-09-28"],
+                      "accessionNumber" => ["0000320193-24-000123"] }
+      }
+    }
+  )
+end

@@ -40,7 +40,7 @@ module Edgar
     private
 
     def parse_header(text)
-      header_match = text.match(/<SEC-HEADER>(.*?)<\/SEC-HEADER>/m)
+      header_match = text.match(%r{<SEC-HEADER>(.*?)</SEC-HEADER>}m)
       return unless header_match
 
       @raw_text = header_match[1]
@@ -54,7 +54,7 @@ module Edgar
 
         tab_count = line[/\A\t*/].length
 
-        if tab_count == 0
+        if tab_count.zero?
           if filer_data
             @fields["FILER"] ||= []
             @fields["FILER"] << filer_data
@@ -85,10 +85,10 @@ module Edgar
         end
       end
 
-      if filer_data && filer_data.any?
-        @fields["FILER"] ||= []
-        @fields["FILER"] << filer_data
-      end
+      return unless filer_data&.any?
+
+      @fields["FILER"] ||= []
+      @fields["FILER"] << filer_data
     end
   end
 
@@ -120,7 +120,8 @@ module Edgar
       markers = {}
       sgml_text.to_s.each_line do |line|
         next unless line.strip =~ /^Item\s+(\d+[A-Za-z]?)\.?\s+(.+)/i
-        markers[$1] = $2.strip
+
+        markers[::Regexp.last_match(1)] = ::Regexp.last_match(2).strip
       end
       markers
     end

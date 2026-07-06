@@ -23,7 +23,7 @@ module Edgar
       url = Config.full_index_url(@year, @quarter, "company")
       content = download_and_decompress(url)
       parse_fixed_width(content)
-    rescue => e
+    rescue StandardError => e
       warn "Failed to fetch index for #{@year}/Q#{@quarter}: #{e.message}"
       []
     end

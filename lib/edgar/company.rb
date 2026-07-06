@@ -47,12 +47,14 @@ module Edgar
     def latest_tenk
       filings = get_filings(form: "10-K", year: Time.now.year - 1)
       return nil if filings.empty?
+
       filings.latest(1).first
     end
 
     def latest_tenq
       filings = get_filings(form: "10-Q", year: Time.now.year)
       return nil if filings.empty?
+
       filings.latest(1).first
     end
 
@@ -70,7 +72,7 @@ module Edgar
       data = Edgar.http_client.download_json(url)
       mapping = {}
 
-      data.each do |_, entry|
+      data.each_value do |entry|
         t = entry["ticker"]
         mapping[t] = entry["cik_str"]
       end

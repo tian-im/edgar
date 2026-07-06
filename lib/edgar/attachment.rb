@@ -35,6 +35,7 @@ module Edgar
 
     def extension
       return "" unless @document
+
       File.extname(@document).downcase
     end
 
@@ -43,11 +44,11 @@ module Edgar
     end
 
     def is_xml?
-      extension == ".xml" || extension == ".xsl"
+      [".xml", ".xsl"].include?(extension)
     end
 
     def is_html?
-      extension == ".htm" || extension == ".html"
+      [".htm", ".html"].include?(extension)
     end
 
     def is_binary?
@@ -55,7 +56,7 @@ module Edgar
     end
 
     def empty?
-      @size.nil? || @size.to_i == 0
+      @size.nil? || @size.to_i.zero?
     end
 
     def to_s

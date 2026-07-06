@@ -19,7 +19,7 @@ module Edgar
     end
 
     def datafiles
-      @attachments.select { |a| a.is_xml? }
+      @attachments.select(&:is_xml?)
     end
 
     def primary_documents
@@ -58,9 +58,10 @@ module Edgar
 
     def fetch_soup
       return Nokogiri::HTML("") if @url.empty?
+
       html = Edgar.http_client.download_text(@url)
       Nokogiri::HTML(html)
-    rescue => e
+    rescue StandardError => e
       warn "Failed to fetch homepage: #{e.message}"
       Nokogiri::HTML("")
     end
@@ -84,12 +85,12 @@ module Edgar
         next if href.empty?
 
         full_url = if href.start_with?("/")
-          "https://www.sec.gov#{href}"
-        elsif href.start_with?("http")
-          href
-        else
-          URI.join(@url, href).to_s
-        end
+                     "https://www.sec.gov#{href}"
+                   elsif href.start_with?("http")
+                     href
+                   else
+                     URI.join(@url, href).to_s
+                   end
 
         seq = seq_text.to_i
         description = cells[1]&.text&.strip

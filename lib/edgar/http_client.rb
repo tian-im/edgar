@@ -58,7 +58,7 @@ module Edgar
           interval_randomness: 0.5,
           backoff_factor: 2.0,
           retry_statuses: [429, 500, 502, 503, 504],
-          retry_if: ->(env, _ex) {
+          retry_if: lambda { |env, _ex|
             env.response&.status == 429 || env.response&.status&.between?(500, 599)
           }
         }
@@ -81,9 +81,7 @@ module Edgar
       raise RateLimitError, "429 Too Many Requests" if response.status == 429
       raise SslVerificationError, "SSL verification failed for #{url}" if response.status == 525
 
-      unless response.success?
-        raise "HTTP #{response.status} for #{url}"
-      end
+      raise "HTTP #{response.status} for #{url}" unless response.success?
 
       response
     end
@@ -107,9 +105,7 @@ module Edgar
     def rate_limit!
       @mutex.synchronize do
         elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - @last_request_time
-        if elapsed < @min_interval
-          sleep(@min_interval - elapsed)
-        end
+        sleep(@min_interval - elapsed) if elapsed < @min_interval
         @last_request_time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       end
     end

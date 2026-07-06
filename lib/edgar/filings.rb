@@ -5,7 +5,7 @@ module Edgar
     attr_reader :entries, :original_state
 
     def initialize(entries = [], original_state: {})
-      @entries = entries.map { |e|
+      @entries = entries.map do |e|
         if e.is_a?(Filing)
           e
         elsif e.is_a?(Hash) || e.is_a?(FilingIndex::IndexEntry)
@@ -17,7 +17,7 @@ module Edgar
             accession_number: e[:accession_number] || e["accession_number"]
           )
         end
-      }.compact
+      end.compact
       @original_state = original_state
     end
 
@@ -79,7 +79,7 @@ module Edgar
     end
 
     def to_hashes
-      @entries.map { |f|
+      @entries.map do |f|
         {
           cik: f.cik,
           company: f.company,
@@ -87,7 +87,7 @@ module Edgar
           filing_date: f.filing_date,
           accession_number: f.accession_number
         }
-      }
+      end
     end
 
     def self.from_quarter(year, quarter, type: "company")
@@ -97,20 +97,20 @@ module Edgar
 
     def self.from_years(years, quarters: [1, 2, 3, 4])
       years = Array(years)
-      all = years.flat_map { |y|
+      all = years.flat_map do |y|
         quarters.flat_map { |q| FilingIndex.for(y, q) }
-      }
+      end
       new(all)
     end
 
     def summary
       form_counts = group_by_form.transform_values(&:length)
       date_range_str = if @entries.any?
-        dates = @entries.map(&:filing_date)
-        "#{dates.min} - #{dates.max}"
-      else
-        "N/A"
-      end
+                         dates = @entries.map(&:filing_date)
+                         "#{dates.min} - #{dates.max}"
+                       else
+                         "N/A"
+                       end
 
       {
         count: @entries.length,

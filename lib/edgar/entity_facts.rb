@@ -50,10 +50,10 @@ module Edgar
 
       if search
         search_down = search.downcase
-        result = result.select { |c|
+        result = result.select do |c|
           c[:name].downcase.include?(search_down) ||
-            (c[:label] && c[:label].downcase.include?(search_down))
-        }
+            c[:label]&.downcase&.include?(search_down)
+        end
       end
 
       result = result.first(limit) if limit
@@ -62,29 +62,29 @@ module Edgar
 
     def income_statement(periods: 4)
       concepts = %w[Revenues Revenue CostOfGoodsAndServicesSold
-                     GrossProfit OperatingExpenses
-                     OperatingIncomeLoss
-                     IncomeLossFromContinuingOperationsBeforeIncomeTaxExpenseBenefit
-                     IncomeTaxExpenseBenefit
-                     NetIncomeLoss]
+                    GrossProfit OperatingExpenses
+                    OperatingIncomeLoss
+                    IncomeLossFromContinuingOperationsBeforeIncomeTaxExpenseBenefit
+                    IncomeTaxExpenseBenefit
+                    NetIncomeLoss]
       extract_statement(concepts, periods)
     end
 
     def balance_sheet(periods: 4)
       concepts = %w[Assets CurrentAssets CashAndCashEquivalentsAtCarryingValue
-                     AccountsReceivableNetCurrent
-                     PropertyPlantAndEquipmentNet
-                     AssetsCurrent LiabilitiesCurrent
-                     LongTermDebtCurrent Liabilities
-                     StockholdersEquity]
+                    AccountsReceivableNetCurrent
+                    PropertyPlantAndEquipmentNet
+                    AssetsCurrent LiabilitiesCurrent
+                    LongTermDebtCurrent Liabilities
+                    StockholdersEquity]
       extract_statement(concepts, periods)
     end
 
     def cashflow_statement(periods: 4)
       concepts = %w[NetCashProvidedByUsedInOperatingActivities
-                     NetCashProvidedByUsedInInvestingActivities
-                     NetCashProvidedByUsedInFinancingActivities
-                     CashAndCashEquivalentsPeriodIncreaseDecrease]
+                    NetCashProvidedByUsedInInvestingActivities
+                    NetCashProvidedByUsedInFinancingActivities
+                    CashAndCashEquivalentsPeriodIncreaseDecrease]
       extract_statement(concepts, periods)
     end
 
@@ -93,8 +93,8 @@ module Edgar
     def fetch_facts
       url = Config.company_facts_url(@cik)
       Edgar.http_client.download_json(url)
-    rescue => e
-      {"error" => e.message}
+    rescue StandardError => e
+      { "error" => e.message }
     end
 
     def extract_statement(concept_names, periods)

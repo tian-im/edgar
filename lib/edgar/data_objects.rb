@@ -24,7 +24,7 @@ module Edgar
       end
 
       def to_s
-        "#<#{self.class.name.split("::").last} #{form_type} #{company_name}>"
+        "#<#{self.class.name.split('::').last} #{form_type} #{company_name}>"
       end
     end
 

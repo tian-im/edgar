@@ -66,6 +66,7 @@ module Edgar
     def text
       sgml_text = sgml_raw_text
       return sgml_text if sgml_text
+
       download_text_file
     end
 
@@ -88,6 +89,7 @@ module Edgar
     def xbrl
       doc = homepage.xbrl_document
       return nil unless doc
+
       content = download_attachment(doc)
       XBRL::XBRL.new(content)
     end
@@ -109,30 +111,33 @@ module Edgar
     def fetch_sgml
       text = download_text_file
       return "" unless text
+
       text
     end
 
     def sgml_raw_text
-      Edgar.http_client.download_text(filing_url) rescue nil
+      Edgar.http_client.download_text(filing_url)
+    rescue StandardError
+      nil
     end
 
     def download_text_file
       Edgar.http_client.download_text(filing_url)
-    rescue => e
+    rescue StandardError => e
       warn "Failed to download filing text: #{e.message}"
       ""
     end
 
     def fetch_homepage
       FilingHomepage.new(homepage_url)
-    rescue => e
+    rescue StandardError => e
       warn "Failed to fetch filing homepage: #{e.message}"
       FilingHomepage.empty
     end
 
     def download_attachment(attachment)
       Edgar.http_client.download_text(attachment.url)
-    rescue => e
+    rescue StandardError => e
       warn "Failed to download attachment: #{e.message}"
       ""
     end

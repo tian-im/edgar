@@ -60,7 +60,7 @@ module Edgar
     end
 
     def is_company
-      entity_type == "operating" || entity_type == "company"
+      %w[operating company].include?(entity_type)
     end
 
     def is_individual
@@ -102,8 +102,8 @@ module Edgar
     def fetch_data
       url = Config.submissions_url(@cik)
       Edgar.http_client.download_json(url)
-    rescue => e
-      {"error" => e.message}
+    rescue StandardError => e
+      { "error" => e.message }
     end
   end
 

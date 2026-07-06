@@ -11,7 +11,7 @@ module Edgar
       end
 
       def context_refs
-        @doc.css("context").map { |ctx|
+        @doc.css("context").map do |ctx|
           id = ctx["id"]
           entity = ctx.at_css("entity")
           period = ctx.at_css("period")
@@ -22,13 +22,13 @@ module Edgar
             end_date: period&.at_css("endDate")&.text&.strip,
             instant: period&.at_css("instant")&.text&.strip
           }
-        }
+        end
       end
 
       def facts
-        @doc.xpath("//*[local-name() != 'context' and local-name() != 'unit' and local-name() != 'schemaRef' and local-name() != 'linkbaseRef']").select { |el|
-          el.namespace && el.namespace.href&.include?("xbrl")
-        }.map { |el|
+        @doc.xpath("//*[local-name() != 'context' and local-name() != 'unit' and local-name() != 'schemaRef' and local-name() != 'linkbaseRef']").select do |el|
+          el.namespace&.href&.include?("xbrl")
+        end.map do |el|
           {
             name: el.name,
             namespace: el.namespace&.href,
@@ -38,13 +38,13 @@ module Edgar
             decimals: el["decimals"],
             signature: el["signature"]
           }
-        }
+        end
       end
 
       def units
-        @doc.css("unit").map { |u|
+        @doc.css("unit").map do |u|
           { id: u["id"], measure: u.at_css("measure")&.text&.strip }
-        }
+        end
       end
 
       def financial_concepts
@@ -52,14 +52,14 @@ module Edgar
         return [] unless us_gaap_ns
 
         prefix = us_gaap_ns[0].sub("xmlns:", "")
-        @doc.xpath("//#{prefix}:*").map { |el|
+        @doc.xpath("//#{prefix}:*").map do |el|
           {
             name: el.name,
             value: el.text.strip,
             context_ref: el["contextRef"],
             unit_ref: el["unitRef"]
           }
-        }
+        end
       end
 
       def to_s
@@ -82,9 +82,9 @@ module Edgar
       end
 
       def facts
-        @doc.css("[name]").select { |el|
+        @doc.css("[name]").select do |el|
           el["name"].to_s.include?(":") && el["contextref"]
-        }.map { |el|
+        end.map do |el|
           {
             name: el["name"],
             value: el.text.strip,
@@ -94,18 +94,18 @@ module Edgar
             format: el["format"],
             scale: el["scale"]
           }
-        }
+        end
       end
 
       def context_refs
-        @doc.css("context").map { |ctx|
+        @doc.css("context").map do |ctx|
           {
             id: ctx["id"],
             start_date: ctx.at_css("startDate")&.text&.strip,
             end_date: ctx.at_css("endDate")&.text&.strip,
             instant: ctx.at_css("instant")&.text&.strip
           }
-        }
+        end
       end
 
       def financial_concepts

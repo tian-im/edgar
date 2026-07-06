@@ -39,7 +39,7 @@ module Edgar
 
     def primary_html_document
       sorted = sort_by(&:sequence_number)
-      sorted.find { |a| a.is_html? }
+      sorted.find(&:is_html?)
     end
 
     def primary_xml_document
@@ -51,7 +51,7 @@ module Edgar
     end
 
     def datafiles
-      select { |a| a.is_xml? }
+      select(&:is_xml?)
     end
 
     def documents

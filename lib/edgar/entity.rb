@@ -9,7 +9,7 @@ module Edgar
     end
 
     def data
-      @entity_data ||= EntityData.new(cik: @cik)
+      @data ||= EntityData.new(cik: @cik)
     end
 
     def display_name
@@ -38,10 +38,10 @@ module Edgar
 
     def get_filings(form: nil, year: nil, quarter: nil, accession_number: nil, filing_date: nil, amendments: true)
       filings = if year && quarter
-        Filings.from_quarter(year, quarter)
-      else
-        Filings.new([], original_state: {})
-      end
+                  Filings.from_quarter(year, quarter)
+                else
+                  Filings.new([], original_state: {})
+                end
 
       filings = filings.filter(form: form) if form
       filings = filings.filter(cik: @cik)
