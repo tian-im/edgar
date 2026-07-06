@@ -114,4 +114,120 @@ RSpec.describe Edgar::Financials do
       expect(fin.available?).to be true
     end
   end
+
+  describe ".extract" do
+    let(:filing) { build_filing }
+
+    before do
+      stub_request(:get, filing.homepage_url)
+        .to_return(status: 200, body: "<html></html>")
+    end
+
+    it "creates Financials from a filing, falling back to EntityFacts when no XBRL" do
+      result = described_class.extract(filing)
+      expect(result).to be_a(described_class)
+      expect(result.available?).to be true
+    end
+
+    it "uses FilingFacts when XBRL is available from the filing" do
+      doc_seq1 = Edgar::Attachment.new(
+        sequence_number: 1,
+        description: "XBRL INSTANCE DOCUMENT",
+        document: "aapl-20240928.xml",
+        document_type: "EX-101.INS",
+        url: "https://example.com/xbrl.xml"
+      )
+      homepage = instance_double(Edgar::FilingHomepage,
+                                 xbrl_document: doc_seq1,
+                                 attachments: Edgar::Attachments.new([doc_seq1]),
+                                 documents: [],
+                                 datafiles: [],
+                                 url: "",
+                                 period_of_report: nil,
+                                 filers: [])
+      allow(filing).to receive(:homepage).and_return(homepage)
+
+      xbrl_xml = <<~XML
+        <?xml version="1.0" encoding="UTF-8"?>
+        <xbrl xmlns="http://www.xbrl.org/2003/instance"
+              xmlns:us-gaap="http://fasb.org/us-gaap/2024">
+          <context id="c1">
+            <entity><identifier scheme="http://www.sec.gov/CIK">0000320193</identifier></entity>
+            <period>
+              <startDate>2023-09-30</startDate>
+              <endDate>2024-09-28</endDate>
+            </period>
+          </context>
+          <context id="c2">
+            <entity><identifier scheme="http://www.sec.gov/CIK">0000320193</identifier></entity>
+            <period><instant>2024-09-28</instant></period>
+          </context>
+          <unit id="USD"><measure>iso4217:USD</measure></unit>
+          <us-gaap:Revenues contextRef="c1" unitRef="USD">391035000000</us-gaap:Revenues>
+          <us-gaap:NetIncomeLoss contextRef="c1" unitRef="USD">93736000000</us-gaap:NetIncomeLoss>
+          <us-gaap:Assets contextRef="c2" unitRef="USD">354998000000</us-gaap:Assets>
+        </xbrl>
+      XML
+      stub_request(:get, "https://example.com/xbrl.xml")
+        .to_return(status: 200, body: xbrl_xml)
+
+      result = described_class.extract(filing)
+      expect(result).to be_a(described_class)
+      expect(result.available?).to be true
+      expect(result.get_revenue.first["val"]).to eq(391_035_000_000)
+      expect(result.get_net_income.first["val"]).to eq(93_736_000_000)
+      expect(result.get_total_assets.first["val"]).to eq(354_998_000_000)
+    end
+
+    it "filters to annual periods for 10-K filing" do
+      q_xml = <<~XML
+        <?xml version="1.0" encoding="UTF-8"?>
+        <xbrl xmlns="http://www.xbrl.org/2003/instance"
+              xmlns:us-gaap="http://fasb.org/us-gaap/2024">
+          <context id="c_annual">
+            <entity><identifier scheme="http://www.sec.gov/CIK">0000320193</identifier></entity>
+            <period><startDate>2023-09-30</startDate><endDate>2024-09-28</endDate></period>
+          </context>
+          <context id="c_q">
+            <entity><identifier scheme="http://www.sec.gov/CIK">0000320193</identifier></entity>
+            <period><startDate>2024-07-01</startDate><endDate>2024-09-28</endDate></period>
+          </context>
+          <unit id="USD"><measure>iso4217:USD</measure></unit>
+          <us-gaap:Revenues contextRef="c_annual" unitRef="USD">391035000000</us-gaap:Revenues>
+          <us-gaap:Revenues contextRef="c_q" unitRef="USD">94930000000</us-gaap:Revenues>
+        </xbrl>
+      XML
+      stub_request(:get, "https://example.com/xbrl2.xml")
+        .to_return(status: 200, body: q_xml)
+
+      doc = Edgar::Attachment.new(
+        sequence_number: 1, description: "XBRL",
+        document: "inst.xml", document_type: "EX-101.INS",
+        url: "https://example.com/xbrl2.xml"
+      )
+      homepage = instance_double(Edgar::FilingHomepage,
+                                 xbrl_document: doc,
+                                 attachments: Edgar::Attachments.new([doc]),
+                                 documents: [], datafiles: [],
+                                 url: "", period_of_report: nil, filers: [])
+      allow(filing).to receive(:homepage).and_return(homepage)
+
+      result = described_class.extract(filing)
+      expect(result.available?).to be true
+      vals = result.get_revenue
+      expect(vals.first["val"]).to eq(391_035_000_000)
+    end
+
+    it "returns Financials even when facts request errors (fallback path)" do
+      stub_request(:get, Edgar::Config.company_facts_url(filing.cik)).to_timeout
+      result = described_class.extract(filing)
+      expect(result).to be_a(described_class)
+      expect(result.available?).to be false
+    end
+
+    it "returns nil when construction fails" do
+      allow(Edgar::EntityFacts).to receive(:new).and_raise(StandardError.new("boom"))
+      expect(described_class.extract(filing)).to be_nil
+    end
+  end
 end

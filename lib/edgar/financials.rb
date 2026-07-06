@@ -147,6 +147,21 @@ module Edgar
     end
     # rubocop:enable Naming/AccessorMethodName
 
+    class << self
+      def extract(filing)
+        xbrl = filing.xbrl
+        facts = if xbrl
+                  FilingFacts.new(xbrl, form_type: filing.form)
+                else
+                  EntityFacts.new(cik: filing.cik)
+                end
+        new(facts: facts)
+      rescue StandardError => e
+        warn "Failed to extract financials from filing: #{e.message}"
+        nil
+      end
+    end
+
     private
 
     def extract_concepts(concept_names, periods)
