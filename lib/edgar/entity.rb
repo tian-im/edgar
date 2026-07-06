@@ -44,7 +44,7 @@ module Edgar
       filings = if year && quarter
                   Filings.from_quarter(year, quarter)
                 else
-                  Filings.new([], original_state: {})
+                  build_filings_from_submissions
                 end
 
       filings = filings.filter(
@@ -66,6 +66,28 @@ module Edgar
 
     def to_s
       "#<Entity #{@cik}>"
+    end
+
+    private
+
+    def build_filings_from_submissions
+      recent = data.recent_filings
+      forms = recent["form"] || []
+      dates = recent["filingDate"] || []
+      accs = recent["accessionNumber"] || []
+      companies = recent["company"] || []
+
+      entries = forms.each_with_index.map do |f, i|
+        {
+          cik: @cik,
+          company: companies[i] || display_name,
+          form: f,
+          filing_date: dates[i],
+          accession_number: accs[i]
+        }
+      end
+
+      Filings.new(entries)
     end
   end
 end

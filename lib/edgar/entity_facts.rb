@@ -94,8 +94,14 @@ module Edgar
     # Standardized financial accessors
 
     def get_revenue(limit: 1)
-      v = concept_values("Revenues", limit: limit) || concept_values("Revenue", limit: limit)
-      v.empty? ? nil : v
+      revenue_concepts = %w[Revenues Revenue
+                            RevenueFromContractWithCustomerExcludingAssessedTax
+                            RevenueFromContractWithCustomer]
+      revenue_concepts.each do |name|
+        vals = concept_values(name, limit: limit)
+        return vals unless vals.empty?
+      end
+      nil
     end
 
     def get_net_income(limit: 1)

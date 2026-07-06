@@ -123,7 +123,7 @@ module Edgar
       forms = recent["form"] || []
       dates = recent["filingDate"] || []
       accs = recent["accessionNumber"] || []
-      idx = forms.rindex(form)
+      idx = forms.index(form)
       return nil unless idx
 
       Filing.new(

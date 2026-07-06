@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 RSpec.describe Edgar::Entity do
   subject(:entity) { described_class.new(cik: 320_193) }
 
@@ -65,10 +67,10 @@ RSpec.describe Edgar::Entity do
   end
 
   describe "#get_filings" do
-    it "returns empty Filings without year/quarter" do
+    it "returns filings from submissions data without year/quarter" do
       filings = entity.get_filings
       expect(filings).to be_a(Edgar::Filings)
-      expect(filings).to be_empty
+      expect(filings.length).to eq(2)
     end
 
     it "filters by form type" do
