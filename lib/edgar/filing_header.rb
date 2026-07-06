@@ -29,7 +29,7 @@ module Edgar
     end
 
     def form_type
-      @fields["FORM TYPE"]&.first
+      @fields["FORM TYPE"]&.first || @fields["CONFORMED SUBMISSION TYPE"]&.first
     end
 
     def accession_number

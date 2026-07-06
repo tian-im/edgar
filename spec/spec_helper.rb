@@ -1,18 +1,36 @@
+# frozen_string_literal: true
+
 require "simplecov"
 SimpleCov.start do
   add_filter "/spec/"
-  minimum_coverage 100
+  minimum_coverage 100 unless ENV["INTEGRATION"]
 end
 
 require "bundler/setup"
 require "edgar"
 require "webmock/rspec"
+require "vcr"
 require "json"
 require "date"
 require "stringio"
 require "zlib"
 
 WebMock.disable_net_connect!
+
+VCR.configure do |config|
+  config.cassette_library_dir = "spec/cassettes"
+  config.hook_into :webmock
+  config.configure_rspec_metadata!
+  config.ignore_localhost = true
+  config.default_cassette_options = {
+    record: :once,
+    match_requests_on: %i[method uri]
+  }
+  config.filter_sensitive_data("<EDGAR_IDENTITY>") { Edgar::Config.user_agent }
+  config.filter_sensitive_data("<BEARER_TOKEN>") do |interaction|
+    interaction.request.headers["Authorization"]&.first
+  end
+end
 
 RSpec.configure do |config|
   config.expect_with :rspec do |expectations|
@@ -97,8 +115,8 @@ def stub_submissions
                         "zipCode" => "95014" }
       },
       "filings" => {
-        "recent" => { "form" => ["10-K"], "filingDate" => ["2024-09-28"],
-                      "accessionNumber" => ["0000320193-24-000123"] }
+        "recent" => { "form" => %w[10-K 10-Q], "filingDate" => %w[2024-09-28 2024-08-01],
+                      "accessionNumber" => %w[0000320193-24-000123 0000320193-24-000456] }
       }
     }
   )

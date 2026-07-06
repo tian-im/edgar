@@ -6,6 +6,8 @@ AllCops:
     - "*.gemspec"
     - "Gemfile"
     - "Rakefile"
+    - "tmp/**/*"
+    - "spec/cassettes/**/*"
 
 Style/StringLiterals:
   EnforcedStyle: double_quotes

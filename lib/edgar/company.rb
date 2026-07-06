@@ -48,17 +48,11 @@ module Edgar
     end
 
     def latest_tenk
-      filings = get_filings(form: "10-K", year: Time.now.year - 1)
-      return nil if filings.empty?
-
-      filings.latest(1).first
+      find_latest_filing_by_form("10-K")
     end
 
     def latest_tenq
-      filings = get_filings(form: "10-Q", year: Time.now.year)
-      return nil if filings.empty?
-
-      filings.latest(1).first
+      find_latest_filing_by_form("10-Q")
     end
 
     def to_s
@@ -83,6 +77,25 @@ module Edgar
       cik = mapping[ticker.upcase]
       TICKER_CACHE[ticker.upcase] = cik if cik
       cik
+    end
+
+    private
+
+    def find_latest_filing_by_form(form)
+      recent = data.recent_filings
+      forms = recent["form"] || []
+      dates = recent["filingDate"] || []
+      accs = recent["accessionNumber"] || []
+      idx = forms.rindex(form)
+      return nil unless idx
+
+      Filing.new(
+        cik: @cik,
+        company: display_name,
+        form: form,
+        filing_date: dates[idx],
+        accession_number: accs[idx]
+      )
     end
   end
 end

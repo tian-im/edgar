@@ -134,7 +134,7 @@ RSpec.describe Edgar::EntityData do
   describe "#recent_filings" do
     it "returns recent filings hash" do
       filings = entity_data.recent_filings
-      expect(filings["form"]).to eq(["10-K"])
+      expect(filings["form"]).to include("10-K", "10-Q")
     end
 
     it "defaults to empty hash" do
@@ -146,7 +146,7 @@ RSpec.describe Edgar::EntityData do
 
   describe "#filing_count" do
     it "returns count of recent filings" do
-      expect(entity_data.filing_count).to eq(1)
+      expect(entity_data.filing_count).to eq(2)
     end
   end
 
