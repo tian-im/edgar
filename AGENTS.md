@@ -57,8 +57,16 @@ Edgar.Company("AAPL")
 
 ```bash
 bundle install
-bundle exec rspec        # tests (once written)
+bundle exec rspec        # tests (300 examples, 100% line coverage)
 gem build edgar.gemspec  # build gem
+```
+
+## Pre-commit Hook
+
+The repo uses `.githooks/pre-commit` to run RuboCop autofix + full test suite with coverage check on every commit. Install:
+
+```bash
+git config core.hooksPath .githooks
 ```
 
 ## Dependencies

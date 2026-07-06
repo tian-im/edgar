@@ -111,6 +111,15 @@ RSpec.describe Edgar::HTTPClient do
       expect { client_with_few_retries.get(url) }.to raise_error(/HTTP 502/)
       expect(stub).to have_been_requested.at_least_times(2)
     end
+
+    it "retries POST on 5xx using retry_if" do
+      stub = stub_request(:post, url).to_return(
+        { status: 502 }, { status: 200, body: "ok" }
+      )
+      response = client.post(url)
+      expect(response.status).to eq(200)
+      expect(stub).to have_been_requested.times(2)
+    end
   end
 
   describe "custom headers" do
