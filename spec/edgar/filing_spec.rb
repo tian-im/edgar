@@ -31,8 +31,21 @@ RSpec.describe Edgar::Filing do
   end
 
   describe "#filing_url" do
-    it "delegates to Config" do
-      expect(filing.filing_url).to eq("https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/0000320193-24-000123.txt")
+    it "returns the primary HTML document URL from the homepage" do
+      html_with_doc = <<~HTML
+        <html><body>
+        <table class="tableFile">
+          <tr><td>1</td><td>Report</td><td><a href="/data/320193/primary.htm">primary.htm</a></td><td>10-K</td><td>1 MB</td></tr>
+        </table>
+        </body></html>
+      HTML
+      stub_request(:get, filing.homepage_url).to_return(status: 200, body: html_with_doc)
+      expect(filing.filing_url).to eq("https://www.sec.gov/data/320193/primary.htm")
+    end
+
+    it "falls back to text_url when no primary HTML document" do
+      stub_request(:get, filing.homepage_url).to_return(status: 200, body: "<html></html>")
+      expect(filing.filing_url).to eq(filing.text_url)
     end
   end
 
@@ -43,8 +56,8 @@ RSpec.describe Edgar::Filing do
   end
 
   describe "#text_url" do
-    it "same as filing_url" do
-      expect(filing.text_url).to eq(filing.filing_url)
+    it "returns the filing text URL" do
+      expect(filing.text_url).to eq("https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/0000320193-24-000123.txt")
     end
   end
 
@@ -70,7 +83,7 @@ RSpec.describe Edgar::Filing do
     end
 
     before do
-      stub_request(:get, filing.filing_url).to_return(status: 200, body: sgml)
+      stub_request(:get, filing.text_url).to_return(status: 200, body: sgml)
     end
 
     it "parses the SEC header" do
@@ -93,7 +106,7 @@ RSpec.describe Edgar::Filing do
     end
 
     before do
-      stub_request(:get, filing.filing_url).to_return(status: 200, body: sgml)
+      stub_request(:get, filing.text_url).to_return(status: 200, body: sgml)
     end
 
     it "returns from header" do
@@ -103,29 +116,29 @@ RSpec.describe Edgar::Filing do
 
   describe "#sgml" do
     it "fetches and returns filing text" do
-      stub_request(:get, filing.filing_url).to_return(status: 200, body: "Filing text content")
+      stub_request(:get, filing.text_url).to_return(status: 200, body: "Filing text content")
       expect(filing.sgml).to eq("Filing text content")
     end
 
     it "memoizes" do
-      stub_request(:get, filing.filing_url).to_return(status: 200, body: "content")
+      stub_request(:get, filing.text_url).to_return(status: 200, body: "content")
       expect(filing.sgml).to equal(filing.sgml)
     end
 
     it "handles fetch errors gracefully" do
-      stub_request(:get, filing.filing_url).to_return(status: 500)
+      stub_request(:get, filing.text_url).to_return(status: 500)
       expect(filing.sgml).to eq("")
     end
   end
 
   describe "#text" do
     it "returns sgml text" do
-      stub_request(:get, filing.filing_url).to_return(status: 200, body: "text content")
+      stub_request(:get, filing.text_url).to_return(status: 200, body: "text content")
       expect(filing.text).to eq("text content")
     end
 
     it "falls back to download_text_file when sgml_raw_text fails" do
-      stub_request(:get, filing.filing_url).to_return(status: 500)
+      stub_request(:get, filing.text_url).to_return(status: 500)
       expect(filing.text).to eq("")
     end
   end
@@ -244,19 +257,19 @@ RSpec.describe Edgar::Filing do
 
   describe "#markdown" do
     it "strips HTML tags" do
-      stub_request(:get, filing.filing_url).to_return(status: 200, body: "<p>Hello</p>")
+      stub_request(:get, filing.text_url).to_return(status: 200, body: "<p>Hello</p>")
       expect(filing.markdown).to eq("Hello")
     end
 
     it "returns empty string when no sgml" do
-      stub_request(:get, filing.filing_url).to_return(status: 500)
+      stub_request(:get, filing.text_url).to_return(status: 500)
       expect(filing.markdown).to eq("")
     end
   end
 
   describe "#section_markers" do
     it "extracts section markers" do
-      stub_request(:get, filing.filing_url).to_return(status: 200, body: "Item 1. Business\nItem 1A. Risk Factors")
+      stub_request(:get, filing.text_url).to_return(status: 200, body: "Item 1. Business\nItem 1A. Risk Factors")
       markers = filing.section_markers
       expect(markers["1"]).to eq("Business")
       expect(markers["1A"]).to eq("Risk Factors")
@@ -265,7 +278,7 @@ RSpec.describe Edgar::Filing do
 
   describe "#sections" do
     it "finds sections in text" do
-      stub_request(:get, filing.filing_url).to_return(status: 200, body: "Item 1. Business\nItem 1A. Risk Factors")
+      stub_request(:get, filing.text_url).to_return(status: 200, body: "Item 1. Business\nItem 1A. Risk Factors")
       sections = filing.sections
       expect(sections["1"]).to eq("Business")
     end

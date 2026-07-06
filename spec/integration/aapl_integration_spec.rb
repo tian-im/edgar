@@ -346,7 +346,7 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
       Edgar::Filings.new(entries)
     end
 
-    let(:tenk) { tenk_filings.latest(1).first }
+    let(:tenk) { tenk_filings.latest }
 
     before do
       skip "No 10-K filing found in recent filings" unless tenk
@@ -369,10 +369,10 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
       end
 
       it "generates correct URLs" do
-        expect(tenk.filing_url).to include("sec.gov")
-        expect(tenk.filing_url).to include(tenk.accession_number.delete("-"))
         expect(tenk.homepage_url).to include("sec.gov")
-        expect(tenk.text_url).to eq(tenk.filing_url)
+        expect(tenk.homepage_url).to include(tenk.accession_number)
+        expect(tenk.text_url).to include("sec.gov")
+        expect(tenk.text_url).to include(tenk.accession_number.delete("-"))
         expect(tenk.base_dir).to include("sec.gov")
       end
 
@@ -705,7 +705,7 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
           		CENTRAL INDEX KEY: 0000123456
           </SEC-HEADER>
         SGML
-        stub_request(:get, obj.filing.filing_url).to_return(status: 200, body: sgml)
+        stub_request(:get, obj.filing.text_url).to_return(status: 200, body: sgml)
         owner = obj.beneficial_owner
         expect(owner["COMPANY DATA COMPANY CONFORMED NAME"]).to eq("Activist Investor")
       end
@@ -736,9 +736,14 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
 
     describe "Filings#latest" do
       it "returns the most recent filing" do
-        latest = all_filings.latest(1)
-        expect(latest.length).to eq(1)
-        expect(latest.first).to be_a(Edgar::Filing)
+        latest = all_filings.latest
+        expect(latest).to be_a(Edgar::Filing)
+      end
+
+      it "returns n most recent as Filings" do
+        latest = all_filings.latest(3)
+        expect(latest).to be_a(Edgar::Filings)
+        expect(latest.length).to be <= 3
       end
     end
 

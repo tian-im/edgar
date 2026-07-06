@@ -49,8 +49,46 @@ module Edgar
       values
     end
 
-    def list_concepts(search: nil, _statement: nil, limit: nil)
+    STATEMENT_CONCEPTS = {
+      "IncomeStatement" => %w[Revenues Revenue RevenueFromContractWithCustomerExcludingAssessedTax
+                              RevenueFromContractWithCustomer CostOfGoodsAndServicesSold
+                              GrossProfit OperatingExpenses OperatingIncomeLoss
+                              NonoperatingIncomeExpensePlusInterestAndDividendIncome
+                              IncomeLossFromContinuingOperationsBeforeIncomeTaxExpenseBenefit
+                              IncomeTaxExpenseBenefit NetIncomeLoss
+                              EarningsPerShareBasic EarningsPerShareDiluted
+                              WeightedAverageNumberOfSharesOutstandingBasic
+                              WeightedAverageNumberOfDilutedSharesOutstanding],
+      "BalanceSheet" => %w[Assets CurrentAssets CashAndCashEquivalentsAtCarryingValue
+                           AccountsReceivableNetCurrent InventoryNet
+                           PropertyPlantAndEquipmentNet AssetsCurrent LiabilitiesCurrent
+                           LongTermDebtCurrent LongTermDebtNoncurrent Liabilities
+                           StockholdersEquity StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest
+                           RetainedEarningsAccumulatedDeficit
+                           CommonStocksIncludingAdditionalPaidInCapital TreasuryStockValue],
+      "CashFlowStatement" => %w[NetCashProvidedByUsedInOperatingActivities
+                                NetCashProvidedByUsedInInvestingActivities
+                                NetCashProvidedByUsedInFinancingActivities
+                                CashAndCashEquivalentsPeriodIncreaseDecrease],
+      "ComprehensiveIncome" => %w[ComprehensiveIncomeNetOfTax
+                                  OtherComprehensiveIncomeLossNetOfTax
+                                  ComprehensiveIncomeNetOfTaxAttributableToParent
+                                  ComprehensiveIncomeNetOfTaxAttributableToNoncontrollingInterest],
+      "StatementOfEquity" => %w[StockholdersEquity
+                                StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest
+                                RetainedEarningsAccumulatedDeficit
+                                CommonStocksIncludingAdditionalPaidInCapital TreasuryStockValue
+                                AccumulatedOtherComprehensiveIncomeLossNetOfTax
+                                ComprehensiveIncomeNetOfTax Dividends]
+    }.freeze
+
+    def list_concepts(search: nil, statement: nil, limit: nil)
       result = us_gaap.keys.map { |k| { name: k, label: us_gaap[k]["label"] } }
+
+      if statement
+        concepts_for_statement = STATEMENT_CONCEPTS[statement] || []
+        result = result.select { |c| concepts_for_statement.include?(c[:name]) }
+      end
 
       if search
         search_down = search.downcase
@@ -95,9 +133,9 @@ module Edgar
     # Standardized financial accessors
 
     def get_revenue(limit: 1)
-      revenue_concepts = %w[Revenues Revenue
-                            RevenueFromContractWithCustomerExcludingAssessedTax
-                            RevenueFromContractWithCustomer]
+      revenue_concepts = %w[RevenueFromContractWithCustomerExcludingAssessedTax
+                            RevenueFromContractWithCustomer
+                            Revenues Revenue]
       revenue_concepts.each do |name|
         vals = concept_values(name, limit: limit)
         return vals unless vals.empty?
@@ -142,7 +180,7 @@ module Edgar
 
       op_val = op.first["val"]
       capex_val = capex.first["val"]
-      [{ "end" => op.first["end"], "val" => op_val + capex_val }]
+      [{ "end" => op.first["end"], "val" => op_val - capex_val.abs }]
     end
 
     def get_gross_profit(limit: 1)
@@ -233,6 +271,9 @@ module Edgar
     end
 
     def ttm_revenue
+      result = ttm("RevenueFromContractWithCustomerExcludingAssessedTax")
+      return result if result
+
       ttm("Revenues")
     end
 

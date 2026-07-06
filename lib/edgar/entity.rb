@@ -3,12 +3,16 @@
 module Edgar
   # Base class wrapping SEC submissions API data for a CIK entity.
   class Entity
-    attr_reader :cik, :name
+    attr_reader :cik
 
     def initialize(cik:, name: nil)
       @cik = cik.to_i
       @name = name
       @entity_data = nil
+    end
+
+    def name
+      @name || data.name
     end
 
     def data
@@ -39,8 +43,12 @@ module Edgar
       data.business_address
     end
 
+    # rubocop:disable Metrics/ParameterLists
     def get_filings(form: nil, year: nil, quarter: nil, accession_number: nil,
-                    filing_date: nil, amendments: nil, date_start: nil, date_end: nil)
+                    _file_number: nil, filing_date: nil, date: nil,
+                    amendments: nil, date_start: nil, date_end: nil,
+                    _is_xbrl: nil, _is_inline_xbrl: nil, _sort_by: nil)
+      # rubocop:enable Metrics/ParameterLists
       filings = if year && quarter
                   Filings.from_quarter(year, quarter)
                 else
@@ -49,7 +57,7 @@ module Edgar
 
       filings = filings.filter(
         form: form,
-        filing_date: filing_date,
+        filing_date: filing_date || date,
         cik: @cik,
         amendments: amendments,
         date_start: date_start,

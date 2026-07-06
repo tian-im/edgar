@@ -24,7 +24,10 @@ module Edgar
     end
 
     def filing_url
-      Config.filing_text_url(@cik, @accession_number)
+      primary = homepage.primary_html_document
+      return primary.url if primary
+
+      text_url
     end
 
     def homepage_url
@@ -32,7 +35,7 @@ module Edgar
     end
 
     def text_url
-      filing_url
+      Config.filing_text_url(@cik, @accession_number)
     end
 
     def base_dir
@@ -98,11 +101,11 @@ module Edgar
     end
 
     def section_markers
-      @section_markers ||= FilingSections.extract_sections(sgml)
+      @section_markers ||= Edgar::FilingSections.extract_sections(sgml)
     end
 
     def sections
-      FilingSections.find_sections(sgml, form_type: @form)
+      Edgar::FilingSections.find_sections(sgml, form_type: @form)
     end
 
     def obj
@@ -138,13 +141,13 @@ module Edgar
     end
 
     def sgml_raw_text
-      Edgar.http_client.download_text(filing_url)
+      Edgar.http_client.download_text(text_url)
     rescue StandardError
       nil
     end
 
     def download_text_file
-      Edgar.http_client.download_text(filing_url)
+      Edgar.http_client.download_text(text_url)
     rescue StandardError => e
       warn "Failed to download filing text: #{e.message}"
       ""
