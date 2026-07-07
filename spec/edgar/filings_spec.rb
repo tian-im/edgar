@@ -64,14 +64,15 @@ RSpec.describe Edgar::Filings do
   end
 
   describe "#latest" do
-    it "returns most recent filing" do
+    it "returns single Filing when n=1" do
       latest = filings.latest
-      expect(latest.length).to eq(1)
-      expect(latest.first.form).to eq("10-K")
+      expect(latest).to be_a(Edgar::Filing)
+      expect(latest.form).to eq("10-K")
     end
 
-    it "returns n most recent" do
+    it "returns n most recent as Filings when n>1" do
       latest = filings.latest(2)
+      expect(latest).to be_a(Edgar::Filings)
       expect(latest.length).to eq(2)
       expect(latest.first.form).to eq("10-K")
       expect(latest[1].form).to eq("10-Q/A")
@@ -166,6 +167,24 @@ RSpec.describe Edgar::Filings do
     it "returns empty when no match" do
       result = filings.filter(form: "S-1")
       expect(result).to be_empty
+    end
+
+    it "filters by exchange" do
+      stub_submissions
+      result = filings.filter(exchange: "Nasdaq")
+      expect(result.length).to eq(4)
+    end
+
+    it "filters by exchange with no matches" do
+      stub_sec_json(Edgar::Config.submissions_url(320_193), {
+                      "name" => "Test",
+                      "tickers" => ["AAPL"],
+                      "exchanges" => ["NYSE"],
+                      "entityType" => "operating",
+                      "filings" => { "recent" => { "form" => %w[10-K], "filingDate" => %w[2024-09-28], "accessionNumber" => %w[1] } }
+                    })
+      result = filings.filter(exchange: "LSE")
+      expect(result.length).to eq(0)
     end
   end
 

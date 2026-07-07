@@ -51,7 +51,10 @@ module Edgar
 
     def latest(count = 1)
       sorted = @entries.sort_by(&:filing_date).reverse
-      Filings.new(sorted.first(count), original_state: @original_state)
+      selected = sorted.first(count)
+      return selected.first if count == 1 && selected.length == 1
+
+      Filings.new(selected, original_state: @original_state)
     end
 
     def head(count = 10)
@@ -66,8 +69,9 @@ module Edgar
       Filings.new(@entries.sample(count), original_state: @original_state)
     end
 
+    # rubocop:disable Metrics/AbcSize
     def filter(form: nil, filing_date: nil, date: nil, cik: nil, ticker: nil,
-               exchange: nil, company_name: nil, # rubocop:disable Lint/UnusedMethodArgument
+               exchange: nil, company_name: nil,
                amendments: nil, date_start: nil, date_end: nil)
       filtered = @entries.select do |f|
         match = true
@@ -82,6 +86,12 @@ module Edgar
         match &= f.company&.downcase&.include?(ticker.downcase) if ticker
 
         match &= f.company&.downcase&.include?(company_name.downcase) if company_name
+
+        if exchange
+          ex = Array(exchange).map(&:downcase)
+          entity_exchanges = EntityData.new(cik: f.cik).exchanges.map(&:downcase)
+          match &= (ex & entity_exchanges).any?
+        end
 
         fd_param = date || filing_date
         if fd_param
@@ -106,6 +116,7 @@ module Edgar
 
       Filings.new(filtered, original_state: @original_state)
     end
+    # rubocop:enable Metrics/AbcSize
 
     def find_by_company(company_name)
       filter(company_name: company_name)

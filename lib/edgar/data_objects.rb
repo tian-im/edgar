@@ -2,6 +2,7 @@
 
 module Edgar
   # Form-type dispatching: maps filing forms to specialized data objects.
+  # rubocop:disable Metrics/ModuleLength
   module DataObjects
     # Base class for form-specific data wrappers.
     class Base
@@ -300,6 +301,81 @@ module Edgar
       end
     end
 
+    # Wraps a 40-F Canadian MJDS annual report.
+    class FortyF < Form20F
+    end
+
+    # Wraps an F-1 foreign registration statement.
+    class RegistrationS1 < S1
+    end
+
+    # Wraps a Fund portfolio holdings report (NPORT-P).
+    class FundReport < FormNport
+    end
+
+    # Wraps a Fund shareholder report (N-CSR / N-CSRS).
+    class FundShareholderReport < FormNCSR
+    end
+
+    # Wraps a Money Market Fund report (N-MFP2 / N-MFP3).
+    class MoneyMarketFund < Base
+      def report_date
+        @filing.header.period_of_report
+      end
+
+      def fund_name
+        @filing.header.filer_company
+      end
+    end
+
+    # Wraps a Fund census report (N-CEN).
+    class FundCensus < Base
+      def report_date
+        @filing.header.period_of_report
+      end
+
+      def fund_name
+        @filing.header.filer_company
+      end
+    end
+
+    # Wraps an N-PX proxy voting record.
+    class NPX < Base
+      def report_date
+        @filing.header.period_of_report
+      end
+
+      def fund_name
+        @filing.header.filer_company
+      end
+    end
+
+    # Wraps a 497K summary prospectus.
+    class Prospectus497K < Base
+      def fund_name
+        @filing.header.filer_company
+      end
+    end
+
+    # Wraps a 24F-2NT fund fee notice.
+    class FundFeeNotice < Base
+      def fund_name
+        @filing.header.filer_company
+      end
+    end
+
+    # Wraps a Municipal Advisor Form (MA-I).
+    class MunicipalAdvisorForm < Base
+      def firm_name
+        @filing.header.filer_company
+      end
+    end
+
+    # Python-compatible alias classes
+    EightK = Form8K
+    SixK = Form6K
+    TwentyF = Form20F
+
     FORM_MAP = {
       "10-K" => TenK,
       "10-K/A" => TenK,
@@ -307,43 +383,55 @@ module Edgar
       "10-Q/A" => TenQ,
       "4" => Form4,
       "4/A" => Form4,
-      "8-K" => Form8K,
-      "8-K/A" => Form8K,
+      "8-K" => EightK,
+      "8-K/A" => EightK,
+      "6-K" => SixK,
+      "6-K/A" => SixK,
+      "20-F" => TwentyF,
+      "20-F/A" => TwentyF,
+      "40-F" => FortyF,
+      "40-F/A" => FortyF,
       "SC 13D" => Schedule13D,
       "SC 13D/A" => Schedule13D,
       "SC 13G" => Schedule13G,
       "SC 13G/A" => Schedule13G,
-      "NPORT-P" => FormNport,
-      "NPORT-P/A" => FormNport,
+      "NPORT-P" => FundReport,
+      "NPORT-P/A" => FundReport,
+      "NPORT-EX" => FundReport,
       "13F-HR" => Form13F,
       "13F-HR/A" => Form13F,
       "3" => Form3,
       "3/A" => Form3,
       "5" => Form5,
       "5/A" => Form5,
+      "144" => Form144,
+      "144/A" => Form144,
       "DEF 14A" => ProxyStatement,
       "DEFA 14A" => ProxyStatement,
       "DEFM 14A" => ProxyStatement,
       "DEFC 14A" => ProxyStatement,
+      "DEFN 14A" => ProxyStatement,
+      "DFAN 14A" => ProxyStatement,
+      "DEFR 14A" => ProxyStatement,
+      "DFRN 14A" => ProxyStatement,
       "PRE 14A" => ProxyStatement,
       "PREC 14A" => ProxyStatement,
-      "S-1" => S1,
-      "S-1/A" => S1,
-      "20-F" => Form20F,
-      "20-F/A" => Form20F,
-      "6-K" => Form6K,
-      "6-K/A" => Form6K,
-      "N-CSR" => FormNCSR,
-      "N-CSRS" => FormNCSR,
-      "144" => Form144,
-      "144/A" => Form144,
-      "C" => FormC,
-      "C/A" => FormC,
-      "D" => FormD,
-      "D/A" => FormD,
+      "PREN 14A" => ProxyStatement,
+      "PREM 14A" => ProxyStatement,
+      "S-1" => RegistrationS1,
+      "S-1/A" => RegistrationS1,
+      "F-1" => RegistrationS1,
+      "F-1/A" => RegistrationS1,
       "S-3" => RegistrationS3,
       "S-3/A" => RegistrationS3,
       "S-3ASR" => RegistrationS3,
+      "S-3ASR/A" => RegistrationS3,
+      "S-3D" => RegistrationS3,
+      "S-3DPOS" => RegistrationS3,
+      "F-3" => RegistrationS3,
+      "F-3/A" => RegistrationS3,
+      "F-3ASR" => RegistrationS3,
+      "F-3ASR/A" => RegistrationS3,
       "424B1" => Prospectus424B,
       "424B2" => Prospectus424B,
       "424B3" => Prospectus424B,
@@ -351,10 +439,28 @@ module Edgar
       "424B5" => Prospectus424B,
       "424B7" => Prospectus424B,
       "424B8" => Prospectus424B,
+      "497K" => Prospectus497K,
+      "N-CSR" => FundShareholderReport,
+      "N-CSRS" => FundShareholderReport,
+      "N-CEN" => FundCensus,
+      "N-MFP2" => MoneyMarketFund,
+      "N-MFP3" => MoneyMarketFund,
+      "N-PX" => NPX,
+      "24F-2NT" => FundFeeNotice,
+      "MA-I" => MunicipalAdvisorForm,
+      "C" => FormC,
+      "C/A" => FormC,
+      "C-U" => FormC,
+      "C-AR" => FormC,
+      "C-TR" => FormC,
+      "D" => FormD,
+      "D/A" => FormD,
       "CORRESP" => Correspondence,
+      "UPLOAD" => Correspondence,
       "EFFECT" => Effect,
       "ATS-N" => AlternativeTradingSystem,
       "ATS-N/A" => AlternativeTradingSystem,
+      "ATS-N-W" => AlternativeTradingSystem,
       "DRS" => DraftRegistrationStatement,
       "DRS/A" => DraftRegistrationStatement
     }.freeze
@@ -367,4 +473,5 @@ module Edgar
       klass.new(filing)
     end
   end
+  # rubocop:enable Metrics/ModuleLength
 end

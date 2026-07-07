@@ -136,6 +136,215 @@ RSpec.describe Edgar::Company do
     end
   end
 
+  describe "#get_ticker" do
+    it "returns primary ticker" do
+      stub_tickers
+      company = described_class.new(ticker: "AAPL")
+      expect(company.get_ticker).to eq("AAPL")
+    end
+  end
+
+  describe "#get_exchanges" do
+    it "returns exchanges" do
+      stub_tickers
+      company = described_class.new(ticker: "AAPL")
+      expect(company.get_exchanges).to eq(["Nasdaq"])
+    end
+  end
+
+  describe "#get_financials" do
+    it "returns Financials via latest_tenk" do
+      stub_tickers
+      company = described_class.new(ticker: "AAPL")
+      filing = build_filing(form: "10-K")
+      allow(company).to receive(:latest_tenk).and_return(filing)
+      stub_sec_json(Edgar::Config.company_facts_url(320_193),
+                    { "facts" => { "us-gaap" => {} } })
+      result = company.get_financials
+      expect(result).to be_a(Edgar::Financials).or be_nil
+    end
+  end
+
+  describe "#get_quarterly_financials" do
+    it "returns Financials via latest_tenq" do
+      stub_tickers
+      company = described_class.new(ticker: "AAPL")
+      filing = build_filing(form: "10-Q")
+      allow(company).to receive(:latest_tenq).and_return(filing)
+      stub_sec_json(Edgar::Config.company_facts_url(320_193),
+                    { "facts" => { "us-gaap" => {} } })
+      result = company.get_quarterly_financials
+      expect(result).to be_a(Edgar::Financials).or be_nil
+    end
+  end
+
+  describe "#business_category" do
+    it "returns Operating Company for operating entity" do
+      stub_submissions
+      company = described_class.new(cik: 320_193)
+      expect(company.business_category).to eq("Operating Company")
+    end
+  end
+
+  describe "#is_fund" do
+    it "returns false for operating company" do
+      stub_submissions
+      company = described_class.new(cik: 320_193)
+      expect(company.is_fund).to be false
+    end
+  end
+
+  describe "#is_operating_company" do
+    it "returns true for operating company" do
+      stub_submissions
+      company = described_class.new(cik: 320_193)
+      expect(company.is_operating_company).to be true
+    end
+  end
+
+  describe "#is_financial_institution" do
+    it "returns false for Apple" do
+      stub_submissions
+      company = described_class.new(cik: 320_193)
+      expect(company.is_financial_institution).to be false
+    end
+  end
+
+  describe "#is_foreign" do
+    it "returns false for US company" do
+      stub_submissions
+      company = described_class.new(cik: 320_193)
+      expect(company.is_foreign).to be false
+    end
+  end
+
+  describe "#filer_type" do
+    it "returns Domestic for US company" do
+      stub_submissions
+      company = described_class.new(cik: 320_193)
+      expect(company.filer_type).to eq("Domestic")
+    end
+  end
+
+  describe "#business_category edge cases" do
+    it "returns Investment Manager for entity type including investment" do
+      stub_sec_json(Edgar::Config.submissions_url(123_456), {
+                      "entityType" => "investment manager",
+                      "filings" => { "recent" => { "form" => [], "filingDate" => [], "accessionNumber" => [] } }
+                    })
+      company = described_class.new(cik: 123_456)
+      expect(company.business_category).to eq("Investment Manager")
+    end
+
+    it "returns Bank for SIC 6021" do
+      stub_sec_json(Edgar::Config.submissions_url(123_456), {
+                      "entityType" => "operating",
+                      "sic" => "6021",
+                      "filings" => { "recent" => { "form" => [], "filingDate" => [], "accessionNumber" => [] } }
+                    })
+      company = described_class.new(cik: 123_456)
+      expect(company.business_category).to eq("Bank")
+    end
+
+    it "returns Insurance Company for SIC 6311" do
+      stub_sec_json(Edgar::Config.submissions_url(123_456), {
+                      "entityType" => "operating",
+                      "sic" => "6311",
+                      "filings" => { "recent" => { "form" => [], "filingDate" => [], "accessionNumber" => [] } }
+                    })
+      company = described_class.new(cik: 123_456)
+      expect(company.business_category).to eq("Insurance Company")
+    end
+
+    it "returns REIT for SIC 6798" do
+      stub_sec_json(Edgar::Config.submissions_url(123_456), {
+                      "entityType" => "operating",
+                      "sic" => "6798",
+                      "filings" => { "recent" => { "form" => [], "filingDate" => [], "accessionNumber" => [] } }
+                    })
+      company = described_class.new(cik: 123_456)
+      expect(company.business_category).to eq("REIT")
+    end
+
+    it "returns Foreign filer_type for non-US state" do
+      stub_sec_json(Edgar::Config.submissions_url(999_999), {
+                      "name" => "Foreign Co",
+                      "tickers" => [],
+                      "exchanges" => [],
+                      "entityType" => "operating",
+                      "stateOfIncorporation" => "D8",
+                      "filings" => { "recent" => { "form" => [], "filingDate" => [], "accessionNumber" => [] } }
+                    })
+      company = described_class.new(cik: 999_999)
+      expect(company.filer_type).to eq("Foreign")
+    end
+
+    it "returns Domestic for DE incorporated company" do
+      stub_sec_json(Edgar::Config.submissions_url(888_888), {
+                      "name" => "DE Corp",
+                      "tickers" => [],
+                      "exchanges" => [],
+                      "entityType" => "operating",
+                      "stateOfIncorporation" => "DE",
+                      "filings" => { "recent" => { "form" => [], "filingDate" => [], "accessionNumber" => [] } }
+                    })
+      company = described_class.new(cik: 888_888)
+      expect(company.filer_type).to eq("Domestic")
+    end
+  end
+
+  describe "#business_category fallback" do
+    it "returns Operating Company for empty entity_type" do
+      stub_sec_json(Edgar::Config.submissions_url(123_456), {
+                      "entityType" => "",
+                      "sic" => "9999",
+                      "filings" => { "recent" => { "form" => [], "filingDate" => [], "accessionNumber" => [] } }
+                    })
+      company = described_class.new(cik: 123_456)
+      expect(company.business_category).to eq("Operating Company")
+    end
+  end
+
+  describe "#get_financials with fallbacks" do
+    it "falls back to 20-F when no 10-K" do
+      stub_submissions
+      company = described_class.new(cik: 320_193)
+      allow(company).to receive(:latest_tenk).and_return(nil)
+      allow(company).to receive(:find_latest_filing_by_form).with("20-F").and_return(build_filing(form: "20-F"))
+      stub_sec_json(Edgar::Config.company_facts_url(320_193), { "facts" => { "us-gaap" => {} } })
+      result = company.get_financials
+      expect(result).to be_a(Edgar::Financials)
+    end
+
+    it "returns nil when no annual filing found" do
+      stub_submissions
+      company = described_class.new(cik: 320_193)
+      allow(company).to receive(:latest_tenk).and_return(nil)
+      allow(company).to receive(:find_latest_filing_by_form).and_return(nil)
+      expect(company.get_financials).to be_nil
+    end
+  end
+
+  describe "#get_quarterly_financials with fallbacks" do
+    it "falls back to 6-K when no 10-Q" do
+      stub_submissions
+      company = described_class.new(cik: 320_193)
+      allow(company).to receive(:latest_tenq).and_return(nil)
+      allow(company).to receive(:find_latest_filing_by_form).with("6-K").and_return(build_filing(form: "6-K"))
+      stub_sec_json(Edgar::Config.company_facts_url(320_193), { "facts" => { "us-gaap" => {} } })
+      result = company.get_quarterly_financials
+      expect(result).to be_a(Edgar::Financials)
+    end
+
+    it "returns nil when no quarterly filing found" do
+      stub_submissions
+      company = described_class.new(cik: 320_193)
+      allow(company).to receive(:latest_tenq).and_return(nil)
+      allow(company).to receive(:find_latest_filing_by_form).and_return(nil)
+      expect(company.get_quarterly_financials).to be_nil
+    end
+  end
+
   describe "#latest_tenk" do
     it "returns latest 10-K filing" do
       stub_tickers
