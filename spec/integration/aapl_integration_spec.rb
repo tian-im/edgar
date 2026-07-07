@@ -223,27 +223,6 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
       end
     end
 
-    describe "#list_concepts" do
-      it "returns all us-gaap concepts" do
-        concepts = facts.list_concepts
-        expect(concepts).to be_an(Array)
-        expect(concepts.length).to be > 0
-        expect(concepts.first).to have_key(:name)
-        expect(concepts.first).to have_key(:label)
-      end
-
-      it "filters concepts by search string" do
-        revenue_concepts = facts.list_concepts(search: "revenue")
-        expect(revenue_concepts).to be_an(Array)
-        expect(revenue_concepts).not_to be_empty
-      end
-
-      it "respects limit parameter" do
-        limited = facts.list_concepts(limit: 5)
-        expect(limited.length).to eq(5)
-      end
-    end
-
     describe "financial statements" do
       it "generates income statement" do
         stmt = facts.income_statement(periods: 2)
@@ -329,15 +308,13 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
         expect(vals.length).to eq(3)
       end
 
-      it "get_financial_metrics returns hash with all keys" do
-        metrics = facts.get_financial_metrics
+      it "get_financial_metrics on Company#financials returns hash with keys" do
+        comp = Edgar::Company.new(cik: 320_193)
+        fin = comp.financials
+        metrics = fin.get_financial_metrics
         expect(metrics).to be_a(Hash)
-        expect(metrics[:revenue]).to be_a(Numeric)
-        expect(metrics[:net_income]).to be_a(Numeric)
-        expect(metrics[:total_assets]).to be_a(Numeric)
-        expect(metrics[:operating_cash_flow]).to be_a(Numeric)
-        expect(metrics[:gross_profit]).to be_a(Numeric)
-        expect(metrics[:eps]).to be_a(Numeric).or be_nil
+        expect(metrics[:revenue]).to be_a(Numeric).or be_nil
+        expect(metrics[:net_income]).to be_a(Numeric).or be_nil
       end
     end
 

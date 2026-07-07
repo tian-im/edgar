@@ -140,20 +140,6 @@ RSpec.describe Edgar::FilingFacts do
       expect(facts.get_stockholders_equity).to eq(96_449_000_000)
     end
 
-    it "returns financial metrics as a hash" do
-      metrics = facts.get_financial_metrics
-      expect(metrics).to be_a(Hash)
-      expect(metrics[:revenue]).to eq(391_035_000_000)
-      expect(metrics[:net_income]).to eq(93_736_000_000)
-      expect(metrics[:total_assets]).to eq(354_998_000_000)
-      expect(metrics[:total_liabilities]).to eq(258_549_000_000)
-      expect(metrics[:stockholders_equity]).to eq(96_449_000_000)
-    end
-
-    it "returns currency symbol" do
-      expect(facts.get_currency_symbol).to eq("USD")
-    end
-
     it "implements #concept" do
       c = facts.concept("Revenues")
       expect(c).to be_a(Hash)
@@ -261,44 +247,8 @@ RSpec.describe Edgar::FilingFacts do
       expect(facts.get_net_income).to be_nil
     end
 
-    it "returns empty hash for get_financial_metrics" do
-      metrics = facts.get_financial_metrics
-      expect(metrics).to be_a(Hash)
-      expect(metrics.values).to all(be_nil)
-    end
-
     it "returns empty concepts" do
       expect(facts.concepts).to eq([])
-    end
-  end
-
-  describe "list_concepts" do
-    subject(:facts) do
-      xbrl = Edgar::XBRL::XBRL.new(annual_xml)
-      described_class.new(xbrl)
-    end
-
-    it "returns all concepts" do
-      list = facts.list_concepts
-      names = list.map { |c| c[:name] }
-      expect(names).to include("Revenues", "NetIncomeLoss", "Assets")
-    end
-
-    it "filters by search string" do
-      list = facts.list_concepts(search: "revenue")
-      expect(list).not_to be_empty
-      expect(list.first[:name]).to match(/revenue/i)
-    end
-
-    it "respects limit" do
-      list = facts.list_concepts(limit: 2)
-      expect(list.length).to eq(2)
-    end
-
-    it "filters by statement type" do
-      list = facts.list_concepts(statement: "IncomeStatement")
-      names = list.map { |c| c[:name] }
-      expect(names).to include("Revenues", "NetIncomeLoss")
     end
   end
 
@@ -333,129 +283,10 @@ RSpec.describe Edgar::FilingFacts do
     end
   end
 
-  describe "get_free_cash_flow" do
-    let(:cff_xml) do
-      <<~XML
-        <?xml version="1.0" encoding="UTF-8"?>
-        <xbrl xmlns="http://www.xbrl.org/2003/instance"
-              xmlns:us-gaap="http://fasb.org/us-gaap/2024">
-          <context id="c_annual">
-            <entity><identifier scheme="http://www.sec.gov/CIK">0000320193</identifier></entity>
-            <period>
-              <startDate>2023-09-30</startDate>
-              <endDate>2024-09-28</endDate>
-            </period>
-          </context>
-          <unit id="USD"><measure>iso4217:USD</measure></unit>
-          <us-gaap:NetCashProvidedByUsedInOperatingActivities contextRef="c_annual" unitRef="USD">100000000000</us-gaap:NetCashProvidedByUsedInOperatingActivities>
-          <us-gaap:PaymentsToAcquirePropertyPlantAndEquipment contextRef="c_annual" unitRef="USD">15000000000</us-gaap:PaymentsToAcquirePropertyPlantAndEquipment>
-        </xbrl>
-      XML
-    end
-
-    it "computes free cash flow from operating cash flow minus capex" do
-      xbrl = Edgar::XBRL::XBRL.new(cff_xml)
-      facts = described_class.new(xbrl, form_type: "10-K")
-      expect(facts.get_free_cash_flow).to eq(85_000_000_000)
-    end
-
-    it "get_free_cash_flow(limit: 1) returns array" do
-      xbrl = Edgar::XBRL::XBRL.new(cff_xml)
-      facts = described_class.new(xbrl, form_type: "10-K")
-      result = facts.get_free_cash_flow(limit: 1)
-      expect(result).to be_an(Array)
-      expect(result.first["val"]).to eq(85_000_000_000)
-    end
-
-    it "returns nil when operating cash flow missing" do
-      xml_no_data = <<~XML
-        <xbrl xmlns="http://www.xbrl.org/2003/instance"
-              xmlns:us-gaap="http://fasb.org/us-gaap/2024">
-          <context id="c_a">
-            <entity><identifier scheme="http://www.sec.gov/CIK">0000320193</identifier></entity>
-            <period><instant>2024-09-28</instant></period>
-          </context>
-          <unit id="USD"><measure>iso4217:USD</measure></unit>
-          <us-gaap:Assets contextRef="c_a" unitRef="USD">1000000000</us-gaap:Assets>
-        </xbrl>
-      XML
-      xbrl = Edgar::XBRL::XBRL.new(xml_no_data)
-      facts = described_class.new(xbrl)
-      expect(facts.get_free_cash_flow).to be_nil
-    end
-  end
-
-  describe "get_earnings_per_share fallback" do
-    let(:eps_xml) do
-      <<~XML
-        <?xml version="1.0" encoding="UTF-8"?>
-        <xbrl xmlns="http://www.xbrl.org/2003/instance"
-              xmlns:us-gaap="http://fasb.org/us-gaap/2024">
-          <context id="c_annual">
-            <entity><identifier scheme="http://www.sec.gov/CIK">0000320193</identifier></entity>
-            <period>
-              <startDate>2023-09-30</startDate>
-              <endDate>2024-09-28</endDate>
-            </period>
-          </context>
-          <unit id="USD"><measure>iso4217:USD</measure></unit>
-          <us-gaap:EarningsPerShareBasic contextRef="c_annual" unitRef="USD">6.15</us-gaap:EarningsPerShareBasic>
-        </xbrl>
-      XML
-    end
-
-    it "falls back to basic EPS when diluted is missing" do
-      xbrl = Edgar::XBRL::XBRL.new(eps_xml)
-      facts = described_class.new(xbrl, form_type: "10-K")
-      expect(facts.get_earnings_per_share).to be_within(0.01).of(6.15)
-    end
-  end
-
-  describe "get_shares_outstanding_basic" do
-    let(:shares_xml) do
-      <<~XML
-        <?xml version="1.0" encoding="UTF-8"?>
-        <xbrl xmlns="http://www.xbrl.org/2003/instance"
-              xmlns:us-gaap="http://fasb.org/us-gaap/2024">
-          <context id="c_inst">
-            <entity><identifier scheme="http://www.sec.gov/CIK">0000320193</identifier></entity>
-            <period><instant>2024-09-28</instant></period>
-          </context>
-          <unit id="shares"><measure>shares</measure></unit>
-          <us-gaap:EntityCommonStockSharesOutstanding contextRef="c_inst" unitRef="shares">15000000000</us-gaap:EntityCommonStockSharesOutstanding>
-        </xbrl>
-      XML
-    end
-
-    it "returns shares outstanding" do
-      xbrl = Edgar::XBRL::XBRL.new(shares_xml)
-      facts = described_class.new(xbrl)
-      expect(facts.get_shares_outstanding_basic).to eq(15_000_000_000)
-    end
-  end
-
-  describe "get_currency_symbol fallback" do
-    it "returns USD when no matching unit found" do
-      xml = <<~XML
-        <xbrl xmlns="http://www.xbrl.org/2003/instance"
-              xmlns:us-gaap="http://fasb.org/us-gaap/2024">
-          <context id="c1">
-            <entity><identifier scheme="http://www.sec.gov/CIK">0000320193</identifier></entity>
-            <period><instant>2024-09-28</instant></period>
-          </context>
-          <unit id="u1"><measure>iso4217:USDollars</measure></unit>
-          <us-gaap:Assets contextRef="c1" unitRef="u1">1000000</us-gaap:Assets>
-        </xbrl>
-      XML
-      xbrl = Edgar::XBRL::XBRL.new(xml)
-      facts = described_class.new(xbrl)
-      expect(facts.get_currency_symbol).to eq("USD")
-    end
-  end
-
   describe "days_between parsing error" do
     it "rescues invalid date gracefully" do
       xml = <<~XML
+        <?xml version="1.0" encoding="UTF-8"?>
         <xbrl xmlns="http://www.xbrl.org/2003/instance"
               xmlns:us-gaap="http://fasb.org/us-gaap/2024">
           <context id="c1">
@@ -469,29 +300,6 @@ RSpec.describe Edgar::FilingFacts do
       xbrl = Edgar::XBRL::XBRL.new(xml)
       facts = described_class.new(xbrl, form_type: "10-K")
       expect(facts.available?).to be true
-    end
-  end
-
-  describe "get_shares_outstanding_diluted fallback" do
-    let(:shares_xml) do
-      <<~XML
-        <?xml version="1.0" encoding="UTF-8"?>
-        <xbrl xmlns="http://www.xbrl.org/2003/instance"
-              xmlns:us-gaap="http://fasb.org/us-gaap/2024">
-          <context id="c_inst">
-            <entity><identifier scheme="http://www.sec.gov/CIK">0000320193</identifier></entity>
-            <period><instant>2024-09-28</instant></period>
-          </context>
-          <unit id="shares"><measure>shares</measure></unit>
-          <us-gaap:DilutedAverageShares contextRef="c_inst" unitRef="shares">15000000000</us-gaap:DilutedAverageShares>
-        </xbrl>
-      XML
-    end
-
-    it "falls back to DilutedAverageShares" do
-      xbrl = Edgar::XBRL::XBRL.new(shares_xml)
-      facts = described_class.new(xbrl)
-      expect(facts.get_shares_outstanding_diluted).to eq(15_000_000_000)
     end
   end
 
@@ -513,14 +321,19 @@ RSpec.describe Edgar::FilingFacts do
       expect(facts.get_total_liabilities(limit: 1)).to be_an(Array)
     end
 
-    it "get_stockholders_equity(limit: 1) returns array" do
-      expect(facts.get_stockholders_equity(limit: 1)).to be_an(Array)
+    it "get_shareholders_equity(limit: 1) returns array" do
+      expect(facts.get_shareholders_equity(limit: 1)).to be_an(Array)
     end
 
     it "methods without data return nil with limit:" do
-      %i[get_operating_income get_operating_cash_flow
-         get_gross_profit get_earnings_per_share].each do |meth|
+      %i[get_operating_income get_gross_profit].each do |meth|
         expect(facts.public_send(meth, limit: 1)).to be_nil
+      end
+    end
+
+    it "methods without data return nil without limit:" do
+      %i[get_operating_income get_gross_profit].each do |meth|
+        expect(facts.public_send(meth)).to be_nil
       end
     end
 
@@ -530,33 +343,8 @@ RSpec.describe Edgar::FilingFacts do
       expect(result.first["val"]).to eq(391_035_000_000)
     end
 
-    it "get_free_cash_flow with limit: returns array" do
-      result = facts.get_free_cash_flow(limit: 1)
-      expect(result).to be_an(Array) if result
-    end
-
-    it "get_current_assets(limit: 1) returns nil" do
-      expect(facts.get_current_assets(limit: 1)).to be_nil
-    end
-
-    it "get_current_liabilities(limit: 1) returns nil" do
-      expect(facts.get_current_liabilities(limit: 1)).to be_nil
-    end
-
-    it "get_capital_expenditures(limit: 1) returns nil" do
-      expect(facts.get_capital_expenditures(limit: 1)).to be_nil
-    end
-
-    it "get_shares_outstanding_basic(limit: 1) returns nil" do
-      expect(facts.get_shares_outstanding_basic(limit: 1)).to be_nil
-    end
-
-    it "get_shares_outstanding_diluted(limit: 1) returns nil" do
-      expect(facts.get_shares_outstanding_diluted(limit: 1)).to be_nil
-    end
-
-    it "get_shareholders_equity alias works" do
-      expect(facts.get_shareholders_equity).to eq(facts.get_stockholders_equity)
+    it "get_stockholders_equity alias works" do
+      expect(facts.get_stockholders_equity).to eq(facts.get_shareholders_equity)
     end
 
     it "concept_values with annual: true filters to FY facts" do

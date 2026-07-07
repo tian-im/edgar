@@ -100,7 +100,7 @@ RSpec.describe Edgar::Financials do
   end
 
   describe "delegated accessors returning nil" do
-    %i[get_operating_income get_total_liabilities get_stockholders_equity
+    %i[get_operating_income get_total_liabilities get_shareholders_equity
        get_operating_cash_flow get_gross_profit get_earnings_per_share
        get_current_assets get_current_liabilities get_capital_expenditures
        get_shares_outstanding_basic get_shares_outstanding_diluted
@@ -108,6 +108,96 @@ RSpec.describe Edgar::Financials do
       it "##{method}" do
         expect(financials.public_send(method)).to be_nil
       end
+    end
+
+    it "get_stockholders_equity alias returns nil" do
+      expect(financials.get_stockholders_equity).to be_nil
+    end
+  end
+
+  describe "Financials-specific accessors" do
+    it "get_operating_cash_flow(limit: 1) returns nil" do
+      expect(financials.get_operating_cash_flow(limit: 1)).to be_nil
+    end
+
+    it "get_free_cash_flow returns nil when components missing" do
+      expect(financials.get_free_cash_flow).to be_nil
+    end
+
+    it "get_earnings_per_share(limit: 1) returns nil" do
+      expect(financials.get_earnings_per_share(limit: 1)).to be_nil
+    end
+
+    it "get_current_assets(limit: 1) returns nil" do
+      expect(financials.get_current_assets(limit: 1)).to be_nil
+    end
+
+    it "get_current_liabilities(limit: 1) returns nil" do
+      expect(financials.get_current_liabilities(limit: 1)).to be_nil
+    end
+
+    it "get_capital_expenditures(limit: 1) returns nil" do
+      expect(financials.get_capital_expenditures(limit: 1)).to be_nil
+    end
+
+    it "get_shares_outstanding_basic(limit: 1) returns nil" do
+      expect(financials.get_shares_outstanding_basic(limit: 1)).to be_nil
+    end
+
+    it "get_shares_outstanding_diluted(limit: 1) returns nil" do
+      expect(financials.get_shares_outstanding_diluted(limit: 1)).to be_nil
+    end
+
+    it "get_shareholders_equity(limit: 1) returns nil" do
+      expect(financials.get_shareholders_equity(limit: 1)).to be_nil
+    end
+  end
+
+  describe "get_free_cash_flow with data" do
+    let(:fcf_data) do
+      { "facts" => { "us-gaap" => {
+        "NetCashProvidedByUsedInOperatingActivities" => {
+          "label" => "Op CF", "units" => { "USD" => [{ "end" => "2024-09-28", "val" => 110_000_000_000 }] }
+        },
+        "PaymentsToAcquirePropertyPlantAndEquipment" => {
+          "label" => "Capex", "units" => { "USD" => [{ "end" => "2024-09-28", "val" => -10_000_000_000 }] }
+        }
+      } } }
+    end
+
+    before do
+      stub_sec_json(Edgar::Config.company_facts_url(999_998), fcf_data)
+    end
+
+    it "get_free_cash_flow returns op_cf - capex" do
+      fin = described_class.new(cik: 999_998)
+      expect(fin.get_free_cash_flow).to eq(100_000_000_000)
+    end
+
+    it "get_free_cash_flow(limit: 1) returns array" do
+      fin = described_class.new(cik: 999_998)
+      result = fin.get_free_cash_flow(limit: 1)
+      expect(result).to be_an(Array)
+      expect(result.first["val"]).to eq(100_000_000_000)
+    end
+  end
+
+  describe "get_currency_symbol with FilingFacts" do
+    it "returns USD via FilingFacts path" do
+      xbrl = Edgar::XBRL::XBRL.new("<xbrl></xbrl>")
+      ff = Edgar::FilingFacts.new(xbrl)
+      fin = described_class.new(facts: ff)
+      expect(fin.get_currency_symbol).to eq("USD")
+    end
+
+    it "follows facts_map fallback when us_gaap has no match" do
+      # Use a Struct with both us_gaap and facts_map methods
+      fake = Struct.new(:us_gaap, :facts_map).new({}, { "Revenues" => [{ "unit" => "USD", "val" => 100 }] })
+      def fake.respond_to?(method, *args)
+        %i[us_gaap facts_map].include?(method) || super
+      end
+      fin = described_class.new(facts: fake)
+      expect(fin.get_currency_symbol).to eq("USD")
     end
   end
 
