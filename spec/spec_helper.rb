@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 require "simplecov"
+if ENV["TEST_ENV_NUMBER"]
+  SimpleCov.command_name "rspec-#{ENV['TEST_ENV_NUMBER']}"
+  SimpleCov.merge_timeout 3600
+end
 SimpleCov.start do
   add_filter "/spec/"
   minimum_coverage 100 unless ENV["INTEGRATION"]

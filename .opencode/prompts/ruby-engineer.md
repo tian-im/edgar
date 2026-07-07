@@ -145,11 +145,12 @@ lib/
 
 ```bash
 bundle install
-bundle exec rspec                    # all tests (736 examples, 100% coverage)
-bundle exec rspec spec/path/to/file  # specific file
-bundle exec rspec spec/path:line     # specific test
-bundle exec rubocop lib/             # lint library code
-gem build ruby-edgar.gemspec          # build gem
+bundle exec rspec                          # all tests (763 examples, 100% coverage)
+bundle exec parallel_test spec/ -n 2 --type rspec  # parallel (~49s vs ~78s sequential)
+bundle exec rspec spec/path/to/file        # specific file
+bundle exec rspec spec/path:line           # specific test
+bundle exec rubocop lib/                   # lint library code
+gem build ruby-edgar.gemspec                # build gem
 ```
 
 ## Pre-commit Hook

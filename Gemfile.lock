@@ -40,6 +40,8 @@ GEM
     nokogiri (1.18.10-arm64-darwin)
       racc (~> 1.4)
     parallel (1.28.0)
+    parallel_tests (4.10.1)
+      parallel
     parser (3.3.11.1)
       ast (~> 2.4.1)
       racc
@@ -105,6 +107,7 @@ PLATFORMS
   arm64-darwin-24
 
 DEPENDENCIES
+  parallel_tests (~> 4.0)
   pry
   rake
   rspec (~> 3.12)

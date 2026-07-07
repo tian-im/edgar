@@ -66,8 +66,9 @@ Edgar.Company("AAPL")
 
 ```bash
 bundle install
-bundle exec rspec        # tests (100% line coverage)
-gem build ruby-edgar.gemspec  # build gem
+bundle exec rspec                          # all tests (763 examples, 100% coverage)
+bundle exec parallel_test spec/ -n 2 --type rspec  # parallel (~49s)
+gem build ruby-edgar.gemspec                # build gem
 ```
 
 ## Pre-commit Hook
