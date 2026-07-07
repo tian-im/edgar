@@ -55,7 +55,16 @@ module Edgar
     end
 
     def financials
-      Financials.new(cik: @cik)
+      @financials ||= begin
+        filing = find_latest_filing_by_form("10-K") ||
+                 find_latest_filing_by_form("20-F") ||
+                 find_latest_filing_by_form("40-F")
+        if filing
+          Financials.extract(filing) || Financials.new(cik: @cik)
+        else
+          Financials.new(cik: @cik)
+        end
+      end
     end
 
     def facts
@@ -68,6 +77,75 @@ module Edgar
 
     def latest_tenq
       find_latest_filing_by_form("10-Q")
+    end
+
+    # rubocop:disable Naming/AccessorMethodName
+    def get_ticker
+      tickers.first
+    end
+
+    def get_exchanges
+      exchanges
+    end
+
+    def get_financials
+      filing = latest_tenk
+      return Financials.extract(filing) if filing
+
+      %w[20-F 40-F].each do |form|
+        f = find_latest_filing_by_form(form)
+        return Financials.extract(f) if f
+      end
+      nil
+    end
+
+    def get_quarterly_financials
+      filing = latest_tenq
+      return Financials.extract(filing) if filing
+
+      filing = find_latest_filing_by_form("6-K")
+      return Financials.extract(filing) if filing
+
+      nil
+    end
+    # rubocop:enable Naming/AccessorMethodName
+
+    def business_category
+      sic_str = sic.to_s
+      return "Bank" if %w[6021 6022 6035 6036].include?(sic_str)
+      return "Insurance Company" if %w[6311 6321 6331].include?(sic_str)
+      return "REIT" if sic_str == "6798"
+
+      et = data.entity_type.to_s.downcase
+      return "Investment Manager" if et.include?("investment")
+      return "Operating Company" if et == "operating"
+
+      "Operating Company"
+    end
+
+    # rubocop:disable Naming/PredicatePrefix, Naming/PredicateMethod
+    def is_fund
+      ["ETF", "Mutual Fund", "Closed-End Fund"].include?(business_category)
+    end
+
+    def is_operating_company
+      business_category == "Operating Company"
+    end
+
+    def is_financial_institution
+      ["Bank", "Insurance Company", "Investment Manager", "BDC"].include?(business_category)
+    end
+
+    def is_foreign
+      %w[Foreign Canadian].include?(filer_type)
+    end
+    # rubocop:enable Naming/PredicatePrefix, Naming/PredicateMethod
+
+    def filer_type
+      return "Domestic" if state_of_incorporation == "CA"
+      return "Foreign" unless %w[CA DE FL IL MA MD NJ NY NV OH PA TX VA WA].include?(state_of_incorporation)
+
+      "Domestic"
     end
 
     def to_s

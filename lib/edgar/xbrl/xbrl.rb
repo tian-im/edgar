@@ -33,7 +33,8 @@ module Edgar
 
       def facts
         xbrl_elements = @doc.xpath("//*[local-name() != 'context' and local-name() != 'unit' and local-name() != 'schemaRef' and local-name() != 'linkbaseRef']").select do |el|
-          el.namespace&.href&.include?("xbrl")
+          ns = el.namespace
+          ns&.href&.include?("xbrl")
         end
         xbrl_elements.map do |el|
           {
@@ -55,16 +56,20 @@ module Edgar
       end
 
       def financial_concepts
-        us_gaap_ns = @doc.namespaces.find { |_, v| v&.include?("us-gaap") }
-        return [] unless us_gaap_ns
+        ns_prefixes = @doc.namespaces.select { |_, v| v&.include?("us-gaap") || v&.include?("dei") }
+        return [] if ns_prefixes.empty?
 
-        prefix = us_gaap_ns[0].sub("xmlns:", "")
-        @doc.xpath("//#{prefix}:*").map do |el|
+        financial_ns = ns_prefixes.map { |k, _| k.sub("xmlns:", "") }
+        xpath_expr = financial_ns.map { |p| "//#{p}:*" }.join(" | ")
+        @doc.xpath(xpath_expr).filter_map do |el|
+          next unless el["contextRef"]
+
           {
             name: el.name,
             value: el.text.strip,
             context_ref: el["contextRef"],
-            unit_ref: el["unitRef"]
+            unit_ref: el["unitRef"],
+            decimals: el["decimals"]
           }
         end
       end

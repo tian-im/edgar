@@ -335,14 +335,40 @@ module Edgar
 
     # Trailing Twelve Months (TTM) calculations
 
+    # rubocop:disable Metrics/AbcSize
     def ttm(concept_name)
-      values = concept_values(concept_name, limit: 5)
-      return nil if values.length < 2
+      values = concept_values(concept_name, limit: nil, annual: false)
+      return nil if values.empty?
+
+      has_fp = values.first&.key?("fp")
+
+      if has_fp
+        quarterly = values.select { |v| %w[Q1 Q2 Q3 Q4].include?(v["fp"]) }
+        annual = values.select { |v| v["fp"] == "FY" }
+
+        if quarterly.length >= 4
+          sorted_q = quarterly.sort_by { |v| v["end"] || v["start"] || "" }
+          ttm_qs = sorted_q.last(4)
+          sum = ttm_qs.sum { |v| v["val"].to_f }
+          return { "end" => ttm_qs.last["end"], "val" => sum }
+        end
+
+        if annual.length >= 2
+          sorted_a = annual.sort_by { |v| v["end"] || v["start"] || "" }
+          latest = sorted_a.last
+          year_ago = sorted_a.reverse.find { |v| v["end"] && latest["end"] && v["end"] < latest["end"] }
+          return nil unless year_ago
+
+          return { "end" => latest["end"], "val" => latest["val"].to_f - year_ago["val"].to_f }
+        end
+
+        return nil
+      end
 
       sorted = values.sort_by { |v| v["end"] || v["start"] || "" }
-      latest = sorted.last
-      return nil unless latest
+      return nil if sorted.length < 2
 
+      latest = sorted.last
       year_ago = sorted.reverse.find do |v|
         v["end"] && latest["end"] && v["end"] < latest["end"]
       end
@@ -350,6 +376,7 @@ module Edgar
 
       { "end" => latest["end"], "val" => latest["val"].to_f - year_ago["val"].to_f }
     end
+    # rubocop:enable Metrics/AbcSize
 
     def ttm_revenue
       result = ttm("RevenueFromContractWithCustomerExcludingAssessedTax")

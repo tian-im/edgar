@@ -337,7 +337,7 @@ module Edgar
         end
 
         value = {
-          "val" => fact[:value].to_i,
+          "val" => fact[:value].to_f,
           "end" => end_date,
           "start" => start_date,
           "fp" => fp,

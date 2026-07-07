@@ -470,6 +470,77 @@ RSpec.describe Edgar::EntityFacts do
       end
     end
 
+    describe "TTM with fp/fy quarterly data" do
+      let(:fp_ttm_data) do
+        { "facts" => { "us-gaap" => {
+          "RevenueFromContractWithCustomerExcludingAssessedTax" => {
+            "label" => "Revenue", "units" => { "USD" => [
+              { "end" => "2025-09-27", "val" => 391_000_000_000, "fy" => 2025, "fp" => "FY", "start" => "2024-09-28" },
+              { "end" => "2025-06-28", "val" => 85_000_000_000, "fy" => 2025, "fp" => "Q3", "start" => "2025-03-29" },
+              { "end" => "2025-03-29", "val" => 90_000_000_000, "fy" => 2025, "fp" => "Q2", "start" => "2024-12-28" },
+              { "end" => "2024-12-28", "val" => 110_000_000_000, "fy" => 2025, "fp" => "Q1", "start" => "2024-09-28" },
+              { "end" => "2024-09-28", "val" => 100_000_000_000, "fy" => 2024, "fp" => "Q4", "start" => "2024-06-29" },
+              { "end" => "2024-06-29", "val" => 95_000_000_000, "fy" => 2024, "fp" => "Q3", "start" => "2024-03-30" }
+            ] }
+          },
+          "NetIncomeLoss" => {
+            "label" => "Net Income", "units" => { "USD" => [
+              { "end" => "2025-09-27", "val" => 95_000_000_000, "fy" => 2025, "fp" => "FY" },
+              { "end" => "2025-06-28", "val" => 21_000_000_000, "fy" => 2025, "fp" => "Q3" },
+              { "end" => "2025-03-29", "val" => 22_000_000_000, "fy" => 2025, "fp" => "Q2" },
+              { "end" => "2024-12-28", "val" => 30_000_000_000, "fy" => 2025, "fp" => "Q1" }
+            ] }
+          },
+          "GrossProfit" => {
+            "label" => "Gross Profit", "units" => { "USD" => [
+              { "end" => "2025-09-27", "val" => 180_000_000_000, "fy" => 2025, "fp" => "FY" }
+            ] }
+          }
+        } } }
+      end
+
+      subject(:fp_facts) { described_class.new(cik: 999_888) }
+
+      before do
+        stub_sec_json(Edgar::Config.company_facts_url(999_888), fp_ttm_data)
+      end
+
+      it "sums 4 most recent quarters for TTM" do
+        result = fp_facts.ttm("RevenueFromContractWithCustomerExcludingAssessedTax")
+        expect(result).to be_a(Hash)
+        expect(result).to have_key("val")
+        expected = 85_000_000_000 + 90_000_000_000 + 110_000_000_000 + 100_000_000_000
+        expect(result["val"]).to eq(expected)
+        expect(result["end"]).to eq("2025-06-28")
+      end
+
+      it "returns nil when fewer than 4 quarters" do
+        result = fp_facts.ttm("NetIncomeLoss")
+        expect(result).to be_nil
+      end
+
+      it "returns nil when only one annual fact with fp" do
+        result = fp_facts.ttm("GrossProfit")
+        expect(result).to be_nil
+      end
+
+      it "uses annual fallback when 2+ annuals exist" do
+        data_2annual = { "facts" => { "us-gaap" => {
+          "TestConcept" => {
+            "label" => "Test", "units" => { "USD" => [
+              { "end" => "2025-09-27", "val" => 500, "fy" => 2025, "fp" => "FY" },
+              { "end" => "2024-09-28", "val" => 400, "fy" => 2024, "fp" => "FY" }
+            ] }
+          }
+        } } }
+        stub_sec_json(Edgar::Config.company_facts_url(999_888), data_2annual)
+        ef = described_class.new(cik: 999_888)
+        result = ef.ttm("TestConcept")
+        expect(result).to be_a(Hash)
+        expect(result["val"]).to eq(100)
+      end
+    end
+
     describe "TTM edge cases" do
       it "handles concepts with non-12-month gap" do
         non_annual = {

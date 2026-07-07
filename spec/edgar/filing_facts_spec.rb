@@ -407,7 +407,7 @@ RSpec.describe Edgar::FilingFacts do
     it "falls back to basic EPS when diluted is missing" do
       xbrl = Edgar::XBRL::XBRL.new(eps_xml)
       facts = described_class.new(xbrl, form_type: "10-K")
-      expect(facts.get_earnings_per_share).to eq(6)
+      expect(facts.get_earnings_per_share).to be_within(0.01).of(6.15)
     end
   end
 
