@@ -85,7 +85,8 @@ Before committing, the agent **must** ensure:
 1. **RuboCop clean** — Run `bundle exec rubocop lib/` and fix all offenses. If a rule cannot be fixed, use an inline `# rubocop:disable RuleName` with a comment explaining why.
 2. **Tests pass** — Run `bundle exec rspec` and fix all failures. Never commit with failing tests.
 3. **Coverage maintained** — The hook enforces 100% line coverage. Do not reduce coverage.
-4. **Only intended files** — Stage only files relevant to the change. Do not stage unrelated diffs (e.g., `opencode.json`, `Gemfile.lock` unless intentionally modified).
+4. **Zero VCR errors** — Check for unstubbed HTTP requests: `bundle exec rspec 2>&1 | grep -c "VCR does not know how to handle"` should output 0. Fix VCR errors by adding WebMock stubs, re-recording cassettes, or adding `ignore_request` rules in `spec_helper.rb`.
+5. **Only intended files** — Stage only files relevant to the change. Do not stage unrelated diffs (e.g., `opencode.json`, `Gemfile.lock` unless intentionally modified).
 
 The pre-commit hook enforces all of these automatically, but agents should verify before attempting the commit to avoid wasted hook runs.
 

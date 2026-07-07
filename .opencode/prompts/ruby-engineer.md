@@ -164,6 +164,7 @@ Before committing:
 2. **Tests pass** — Run `bundle exec rspec` and fix all failures.
 3. **Coverage maintained** — The hook enforces 100% line coverage.
 4. **Only intended files** — Stage only files relevant to the change.
+5. **Zero VCR errors** — Check for unstubbed HTTP requests: `bundle exec rspec 2>&1 | grep -c "VCR does not know how to handle"` should output 0. Fix VCR errors by adding WebMock stubs, re-recording cassettes, or adding `ignore_request` rules in `spec_helper.rb`.
 
 ## Key Dependencies
 

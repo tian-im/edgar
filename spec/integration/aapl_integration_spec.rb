@@ -266,6 +266,113 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
       end
     end
 
+    describe "standardized financial accessors" do
+      it "get_revenue returns a positive numeric value" do
+        val = facts.get_revenue
+        expect(val).to be_a(Numeric)
+        expect(val).to be > 100_000_000_000 # Apple revenue > $100B
+      end
+
+      it "get_net_income returns a positive numeric value" do
+        val = facts.get_net_income
+        expect(val).to be_a(Numeric)
+        expect(val).to be > 10_000_000_000
+      end
+
+      it "get_total_assets returns a positive numeric value" do
+        val = facts.get_total_assets
+        expect(val).to be_a(Numeric)
+        expect(val).to be > 200_000_000_000
+      end
+
+      it "get_total_liabilities returns a positive numeric value" do
+        val = facts.get_total_liabilities
+        expect(val).to be_a(Numeric)
+        expect(val).to be > 100_000_000_000
+      end
+
+      it "get_stockholders_equity returns a positive numeric value" do
+        val = facts.get_stockholders_equity
+        expect(val).to be_a(Numeric)
+        expect(val).to be > 10_000_000_000
+      end
+
+      it "get_operating_income returns a positive numeric value" do
+        val = facts.get_operating_income
+        expect(val).to be_a(Numeric)
+        expect(val).to be > 50_000_000_000
+      end
+
+      it "get_gross_profit returns a positive numeric value" do
+        val = facts.get_gross_profit
+        expect(val).to be_a(Numeric)
+        expect(val).to be > 100_000_000_000
+      end
+
+      it "get_revenue with limit: returns array of hashes" do
+        vals = facts.get_revenue(limit: 3)
+        expect(vals).to be_an(Array)
+        expect(vals.length).to eq(3)
+        expect(vals.first).to have_key("val")
+        expect(vals.first).to have_key("end")
+      end
+
+      it "get_revenue with annual: false returns most recent fact" do
+        val = facts.get_revenue(annual: false)
+        expect(val).to be_a(Numeric)
+        expect(val).to be > 100_000_000_000
+      end
+
+      it "get_net_income with limit: returns array of hashes" do
+        vals = facts.get_net_income(limit: 3)
+        expect(vals).to be_an(Array)
+        expect(vals.length).to eq(3)
+      end
+
+      it "get_financial_metrics returns hash with all keys" do
+        metrics = facts.get_financial_metrics
+        expect(metrics).to be_a(Hash)
+        expect(metrics[:revenue]).to be_a(Numeric)
+        expect(metrics[:net_income]).to be_a(Numeric)
+        expect(metrics[:total_assets]).to be_a(Numeric)
+        expect(metrics[:operating_cash_flow]).to be_a(Numeric)
+        expect(metrics[:gross_profit]).to be_a(Numeric)
+        expect(metrics[:eps]).to be_a(Numeric).or be_nil
+      end
+    end
+
+    describe "TTM calculations" do
+      it "ttm_revenue returns hash with val and end" do
+        result = facts.ttm_revenue
+        expect(result).to be_a(Hash)
+        expect(result).to have_key("val")
+        expect(result).to have_key("end")
+        expect(result["val"]).to be_a(Numeric)
+        expect(result["val"]).to be > 100_000_000_000
+      end
+
+      it "ttm_net_income returns hash with val and end" do
+        result = facts.ttm_net_income
+        expect(result).to be_a(Hash)
+        expect(result).to have_key("val")
+        expect(result).to have_key("end")
+        expect(result["val"]).to be_a(Numeric)
+        expect(result["val"]).to be > 10_000_000_000
+      end
+
+      it "ttm_operating_income returns hash with val and end" do
+        result = facts.ttm_operating_income
+        expect(result).to be_a(Hash)
+        expect(result).to have_key("val")
+        expect(result).to have_key("end")
+      end
+
+      it "ttm returns nil for non-existent concept" do
+        result = facts.ttm("NonExistentConceptNameXYZ")
+        expect(result).to be_nil
+      end
+    end
+
     describe "IFRS" do
       it "ifrs_full returns empty for US filer" do
         expect(facts.ifrs_full).to eq({})
@@ -284,6 +391,16 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
         fin = c.financials
         expect(fin).to be_a(Edgar::Financials)
         expect(fin.available?).to be true
+      end
+
+      it "Company#financials delegates get_revenue" do
+        c = Edgar::Company.new(cik: KNOWN_CIK)
+        expect(c.financials.get_revenue).to be_a(Numeric)
+      end
+
+      it "Company#financials delegates get_net_income" do
+        c = Edgar::Company.new(cik: KNOWN_CIK)
+        expect(c.financials.get_net_income).to be_a(Numeric)
       end
     end
   end
@@ -307,6 +424,30 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
         tenq = company.latest_tenq
         expect(tenq).to be_a(Edgar::Filing)
         expect(tenq.form).to eq("10-Q")
+      end
+    end
+
+    describe "Company#business_category" do
+      it "returns Operating Company for Apple" do
+        expect(company.business_category).to eq("Operating Company")
+      end
+    end
+
+    describe "Company#is_operating_company" do
+      it "returns true" do
+        expect(company.is_operating_company).to be true
+      end
+    end
+
+    describe "Company#is_fund" do
+      it "returns false" do
+        expect(company.is_fund).to be false
+      end
+    end
+
+    describe "Company#filer_type" do
+      it "returns Domestic" do
+        expect(company.filer_type).to eq("Domestic")
       end
     end
 
@@ -773,6 +914,53 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
         filtered = all_filings.filter(filing_date: date)
         expect(filtered.length).to be >= 1
         filtered.each { |f| expect(f.filing_date).to eq(date) }
+      end
+
+      it "filters by array of forms" do
+        filtered = all_filings.filter(form: %w[10-K 10-Q])
+        expect(filtered.length).to be >= 2
+        filtered.each { |f| expect(%w[10-K 10-Q]).to include(f.form) }
+      end
+
+      it "excludes amendments when amendments: false" do
+        unfiltered = all_filings.filter(form: "10-K")
+        amendments = unfiltered.filter(form: "10-K/A")
+        if amendments.any?
+          no_amendments = unfiltered.filter(form: "10-K", amendments: false)
+          expect(no_amendments.length).to be < unfiltered.length
+        end
+      end
+    end
+
+    describe "Filings#filter by date range" do
+      it "filters with date_start" do
+        start_date = Date.new(2024, 1, 1)
+        filtered = all_filings.filter(date_start: start_date)
+        expect(filtered.length).to be <= all_filings.length
+        filtered.each { |f| expect(f.filing_date).to be >= start_date }
+      end
+
+      it "filters with date_end" do
+        end_date = Date.new(2024, 6, 30)
+        filtered = all_filings.filter(date_end: end_date)
+        expect(filtered.length).to be <= all_filings.length
+        filtered.each { |f| expect(f.filing_date).to be <= end_date }
+      end
+    end
+
+    describe "Filings#paginate" do
+      let(:page_size) { 10 }
+
+      it "returns first page" do
+        page = all_filings.page(1, per_page: page_size)
+        expect(page.length).to be <= page_size
+      end
+
+      it "navigates to next page" do
+        page1 = all_filings.page(1, per_page: page_size)
+        page2 = page1.next_page
+        expect(page2).to be_a(Edgar::Filings)
+        expect(page2.first.filing_date).to be <= page1.first.filing_date if page2.any?
       end
     end
 
