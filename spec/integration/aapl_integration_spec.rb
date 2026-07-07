@@ -63,20 +63,19 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
       end
 
       it "returns exchanges" do
-        expect(company.exchanges).to be_an(Array)
-        expect(company.exchanges).not_to be_empty
+        expect(company.exchanges).to eq(["Nasdaq"])
       end
 
-      it "returns SIC code" do
-        expect(company.sic).to be_a(String).or be_a(Integer)
+      it "returns SIC code matching edgartools" do
+        expect(company.sic).to eq("3571")
       end
 
-      it "returns industry description" do
-        expect(company.industry).to be_a(String)
+      it "returns industry description matching edgartools" do
+        expect(company.industry).to eq("Electronic Computers")
       end
 
-      it "returns fiscal_year_end" do
-        expect(company.fiscal_year_end).to be_a(String)
+      it "returns fiscal_year_end matching edgartools" do
+        expect(company.fiscal_year_end).to eq("0926")
       end
 
       it "is a company (not individual)" do
@@ -86,16 +85,22 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
     end
 
     describe "Company addresses", vcr: { cassette_name: "aapl/submissions" } do
-      it "has a mailing address" do
+      it "has a mailing address matching edgartools" do
         addr = company.mailing_address
         expect(addr).to be_a(Edgar::Address)
+        expect(addr.street1).to eq("ONE APPLE PARK WAY")
+        expect(addr.city).to eq("CUPERTINO")
         expect(addr.state_or_country).to eq("CA")
+        expect(addr.zipcode).to eq("95014")
       end
 
-      it "has a business address" do
+      it "has a business address matching edgartools" do
         addr = company.business_address
         expect(addr).to be_a(Edgar::Address)
-        expect(addr.street1).to be_a(String)
+        expect(addr.street1).to eq("ONE APPLE PARK WAY")
+        expect(addr.city).to eq("CUPERTINO")
+        expect(addr.state_or_country).to eq("CA")
+        expect(addr.zipcode).to eq("95014")
       end
 
       it "formats address to_s" do
@@ -112,20 +117,20 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
         expect(data.to_h).to eq(data.raw)
       end
 
-      it "returns sic_description" do
-        expect(data.sic_description).to be_a(String)
+      it "returns sic_description matching edgartools" do
+        expect(data.sic_description).to eq("Electronic Computers")
       end
 
       it "returns EIN" do
         expect(data.ein).to be_a(String)
       end
 
-      it "returns entity type" do
+      it "returns entity type matching edgartools" do
         expect(data.entity_type).to eq("operating")
       end
 
-      it "returns phone" do
-        expect(data.phone).to be_a(String)
+      it "returns phone matching edgartools" do
+        expect(data.phone).to eq("(408) 996-1010")
       end
 
       it "returns website" do
@@ -136,7 +141,7 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
         expect(data.category).to be_a(String)
       end
 
-      it "returns state of incorporation" do
+      it "returns state of incorporation matching edgartools" do
         expect(data.state_of_incorporation).to eq("CA")
       end
 
@@ -246,46 +251,68 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
     end
 
     describe "standardized financial accessors" do
-      it "get_revenue returns a positive numeric value" do
-        val = facts.get_revenue
-        expect(val).to be_a(Numeric)
-        expect(val).to be > 100_000_000_000 # Apple revenue > $100B
+      it "get_revenue matches edgartools annual value" do
+        expect(facts.get_revenue).to eq(416_161_000_000)
       end
 
-      it "get_net_income returns a positive numeric value" do
-        val = facts.get_net_income
-        expect(val).to be_a(Numeric)
-        expect(val).to be > 10_000_000_000
+      it "get_net_income matches edgartools annual value" do
+        expect(facts.get_net_income).to eq(112_010_000_000)
       end
 
-      it "get_total_assets returns a positive numeric value" do
-        val = facts.get_total_assets
-        expect(val).to be_a(Numeric)
-        expect(val).to be > 200_000_000_000
+      it "get_total_assets matches edgartools annual value" do
+        expect(facts.get_total_assets).to eq(359_241_000_000)
       end
 
-      it "get_total_liabilities returns a positive numeric value" do
-        val = facts.get_total_liabilities
-        expect(val).to be_a(Numeric)
-        expect(val).to be > 100_000_000_000
+      it "get_total_liabilities matches edgartools annual value" do
+        expect(facts.get_total_liabilities).to eq(285_508_000_000)
       end
 
-      it "get_stockholders_equity returns a positive numeric value" do
-        val = facts.get_stockholders_equity
-        expect(val).to be_a(Numeric)
-        expect(val).to be > 10_000_000_000
+      it "get_stockholders_equity matches edgartools annual value" do
+        expect(facts.get_stockholders_equity).to eq(73_733_000_000)
       end
 
-      it "get_operating_income returns a positive numeric value" do
-        val = facts.get_operating_income
-        expect(val).to be_a(Numeric)
-        expect(val).to be > 50_000_000_000
+      it "get_operating_income matches edgartools annual value" do
+        expect(facts.get_operating_income).to eq(133_050_000_000)
       end
 
-      it "get_gross_profit returns a positive numeric value" do
-        val = facts.get_gross_profit
-        expect(val).to be_a(Numeric)
-        expect(val).to be > 100_000_000_000
+      it "get_gross_profit matches edgartools annual value" do
+        expect(facts.get_gross_profit).to eq(195_201_000_000)
+      end
+
+      it "get_revenue(annual: false) matches edgartools most recent" do
+        expect(facts.get_revenue(annual: false)).to eq(254_940_000_000)
+      end
+
+      it "get_net_income(annual: false) matches edgartools most recent" do
+        expect(facts.get_net_income(annual: false)).to eq(71_675_000_000)
+      end
+
+      it "get_operating_income(annual: false) matches edgartools" do
+        expect(facts.get_operating_income(annual: false)).to eq(86_737_000_000)
+      end
+
+      it "get_total_assets(annual: false) matches edgartools" do
+        expect(facts.get_total_assets(annual: false)).to eq(371_082_000_000)
+      end
+
+      it "get_total_liabilities(annual: false) matches edgartools" do
+        expect(facts.get_total_liabilities(annual: false)).to eq(264_591_000_000)
+      end
+
+      it "get_shareholders_equity(annual: false) matches edgartools" do
+        expect(facts.get_shareholders_equity(annual: false)).to eq(106_491_000_000)
+      end
+
+      it "get_gross_profit(annual: false) matches edgartools" do
+        expect(facts.get_gross_profit(annual: false)).to eq(124_012_000_000)
+      end
+
+      it "get_revenue(period: '2024-FY') matches edgartools" do
+        expect(facts.get_revenue(period: "2024-FY")).to eq(391_035_000_000)
+      end
+
+      it "get_stockholders_equity (alias) matches" do
+        expect(facts.get_stockholders_equity).to eq(facts.get_shareholders_equity)
       end
 
       it "get_revenue with limit: returns array of hashes" do
@@ -296,25 +323,36 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
         expect(vals.first).to have_key("end")
       end
 
-      it "get_revenue with annual: false returns most recent fact" do
-        val = facts.get_revenue(annual: false)
-        expect(val).to be_a(Numeric)
-        expect(val).to be > 100_000_000_000
-      end
-
       it "get_net_income with limit: returns array of hashes" do
         vals = facts.get_net_income(limit: 3)
         expect(vals).to be_an(Array)
         expect(vals.length).to eq(3)
       end
 
-      it "get_financial_metrics on Company#financials returns hash with keys" do
+      it "get_financial_metrics on Company#financials returns hash with all expected keys" do
         comp = Edgar::Company.new(cik: 320_193)
         fin = comp.financials
         metrics = fin.get_financial_metrics
         expect(metrics).to be_a(Hash)
-        expect(metrics[:revenue]).to be_a(Numeric).or be_nil
-        expect(metrics[:net_income]).to be_a(Numeric).or be_nil
+        # Verify all keys matching edgartools get_financial_metrics
+        expect(metrics[:revenue]).to eq(416_161_000_000)
+        expect(metrics[:net_income]).to eq(112_010_000_000)
+        expect(metrics[:operating_income]).to eq(133_050_000_000)
+        expect(metrics[:total_assets]).to eq(359_241_000_000)
+        expect(metrics[:total_liabilities]).to eq(285_508_000_000)
+        expect(metrics[:stockholders_equity]).to eq(73_733_000_000)
+        expect(metrics[:current_assets]).to eq(147_957_000_000)
+        expect(metrics[:current_liabilities]).to eq(165_631_000_000)
+        expect(metrics[:capital_expenditures]).to eq(12_715_000_000)
+        # Ruby additionally provides these (EntityFacts-based, more reliable than XBRL matching)
+        expect(metrics[:operating_cash_flow]).to be_a(Numeric)
+        expect(metrics[:free_cash_flow]).to be_a(Numeric)
+        # Share counts matching edgartools WeightedAverageNumberOfSharesOutstandingBasic
+        expect(metrics[:shares_outstanding_basic]).to eq(14_948_500_000)
+        expect(metrics[:shares_outstanding_diluted]).to eq(15_004_697_000)
+        # Ratio calculations matching edgartools
+        expect(metrics[:current_ratio]).to be_within(0.01).of(0.893)
+        expect(metrics[:debt_to_assets]).to be_within(0.01).of(0.795)
       end
     end
 
@@ -370,14 +408,69 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
         expect(fin.available?).to be true
       end
 
-      it "Company#financials delegates get_revenue" do
-        c = Edgar::Company.new(cik: KNOWN_CIK)
-        expect(c.financials.get_revenue).to be_a(Numeric)
+      it "Company#financials delegates get_revenue with edgartools value" do
+        expect(Edgar::Company.new(cik: KNOWN_CIK).financials.get_revenue)
+          .to eq(416_161_000_000)
       end
 
-      it "Company#financials delegates get_net_income" do
-        c = Edgar::Company.new(cik: KNOWN_CIK)
-        expect(c.financials.get_net_income).to be_a(Numeric)
+      it "Company#financials delegates get_net_income with edgartools value" do
+        expect(Edgar::Company.new(cik: KNOWN_CIK).financials.get_net_income)
+          .to eq(112_010_000_000)
+      end
+
+      it "Company#financials get_currency_symbol matches edgartools" do
+        expect(Edgar::Company.new(cik: KNOWN_CIK).financials.get_currency_symbol)
+          .to eq("$")
+      end
+
+      it "Company#financials get_shares_outstanding_basic matches edgartools WeightedAverageNumberOfSharesOutstandingBasic" do
+        expect(Edgar::Company.new(cik: KNOWN_CIK).financials.get_shares_outstanding_basic)
+          .to eq(14_948_500_000)
+      end
+
+      it "Company#financials get_shares_outstanding_diluted matches edgartools" do
+        expect(Edgar::Company.new(cik: KNOWN_CIK).financials.get_shares_outstanding_diluted)
+          .to eq(15_004_697_000)
+      end
+
+      it "Company#financials get_operating_cash_flow returns positive value" do
+        expect(Edgar::Company.new(cik: KNOWN_CIK).financials.get_operating_cash_flow)
+          .to be_a(Numeric).and be > 50_000_000_000
+      end
+
+      it "Company#financials get_free_cash_flow returns positive value" do
+        expect(Edgar::Company.new(cik: KNOWN_CIK).financials.get_free_cash_flow)
+          .to be_a(Numeric).and be > 50_000_000_000
+      end
+
+      it "Company#financials get_total_assets matches edgartools" do
+        expect(Edgar::Company.new(cik: KNOWN_CIK).financials.get_total_assets)
+          .to eq(359_241_000_000)
+      end
+
+      it "Company#financials get_total_liabilities matches edgartools" do
+        expect(Edgar::Company.new(cik: KNOWN_CIK).financials.get_total_liabilities)
+          .to eq(285_508_000_000)
+      end
+
+      it "Company#financials get_stockholders_equity matches edgartools" do
+        expect(Edgar::Company.new(cik: KNOWN_CIK).financials.get_stockholders_equity)
+          .to eq(73_733_000_000)
+      end
+
+      it "Company#financials get_current_assets matches edgartools" do
+        expect(Edgar::Company.new(cik: KNOWN_CIK).financials.get_current_assets)
+          .to eq(147_957_000_000)
+      end
+
+      it "Company#financials get_current_liabilities matches edgartools" do
+        expect(Edgar::Company.new(cik: KNOWN_CIK).financials.get_current_liabilities)
+          .to eq(165_631_000_000)
+      end
+
+      it "Company#financials get_capital_expenditures matches edgartools" do
+        expect(Edgar::Company.new(cik: KNOWN_CIK).financials.get_capital_expenditures)
+          .to eq(12_715_000_000)
       end
     end
   end
@@ -389,18 +482,22 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
     subject(:company) { Edgar::Company.new(cik: KNOWN_CIK) }
 
     describe "Company#latest_tenk" do
-      it "returns the most recent 10-K" do
+      it "returns the most recent 10-K with correct metadata" do
         tenk = company.latest_tenk
         expect(tenk).to be_a(Edgar::Filing)
         expect(tenk.form).to eq("10-K")
+        expect(tenk.filing_date.to_s).to eq("2025-10-31")
+        expect(tenk.accession_number).to eq("0000320193-25-000079")
       end
     end
 
     describe "Company#latest_tenq" do
-      it "returns the most recent 10-Q" do
+      it "returns the most recent 10-Q with correct metadata" do
         tenq = company.latest_tenq
         expect(tenq).to be_a(Edgar::Filing)
         expect(tenq.form).to eq("10-Q")
+        expect(tenq.filing_date.to_s).to eq("2026-05-01")
+        expect(tenq.accession_number).to eq("0000320193-26-000013")
       end
     end
 
@@ -422,8 +519,20 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
       end
     end
 
+    describe "Company#is_financial_institution" do
+      it "returns false for Apple" do
+        expect(company.is_financial_institution).to be false
+      end
+    end
+
+    describe "Company#is_foreign" do
+      it "returns false for US company" do
+        expect(company.is_foreign).to be false
+      end
+    end
+
     describe "Company#filer_type" do
-      it "returns Domestic" do
+      it "returns Domestic matching edgartools" do
         expect(company.filer_type).to eq("Domestic")
       end
     end

@@ -176,12 +176,21 @@ module Edgar
     end
 
     def get_shares_outstanding_basic(limit: nil, annual: true, period: nil)
+      concepts = %w[WeightedAverageNumberOfSharesOutstandingBasic
+                    EntityCommonStockSharesOutstanding
+                    CommonStockSharesOutstanding]
       if limit
-        v = @facts.concept_values("EntityCommonStockSharesOutstanding", limit: limit, annual: annual)
-        v.empty? ? nil : v
+        concepts.each do |name|
+          v = @facts.concept_values(name, limit: limit, annual: annual)
+          return v unless v.empty?
+        end
       else
-        @facts._select_value("EntityCommonStockSharesOutstanding", annual: annual, period: period)
+        concepts.each do |name|
+          val = @facts._select_value(name, annual: annual, period: period)
+          return val if val
+        end
       end
+      nil
     end
 
     def get_shares_outstanding_diluted(limit: nil, annual: true, period: nil)
@@ -197,43 +206,109 @@ module Edgar
 
     # rubocop:disable Naming/AccessorMethodName
     def get_currency_symbol
+      # Map ISO 4217 currency codes to symbols (matches Python edgartools)
+      currency_symbols = {
+        "USD" => "$",
+        "EUR" => "\u20AC",
+        "GBP" => "\u00A3",
+        "JPY" => "\u00A5",
+        "CAD" => "C$",
+        "CHF" => "Fr",
+        "AUD" => "A$",
+        "CNY" => "\u00A5",
+        "HKD" => "HK$",
+        "NZD" => "NZ$",
+        "SEK" => "kr",
+        "NOK" => "kr",
+        "DKK" => "kr",
+        "INR" => "\u20B9",
+        "BRL" => "R$",
+        "ZAR" => "R",
+        "MXN" => "Mex$",
+        "SGD" => "S$",
+        "TWD" => "NT$",
+        "KRW" => "\u20A9",
+        "RUB" => "\u20BD",
+        "PLN" => "z\u0142",
+        "TRY" => "\u20BA",
+        "ILS" => "\u20AA"
+      }.freeze
+
+      # Try to find the currency from us-gaap units
       @facts.us_gaap.each_value do |concept|
         units = concept["units"]
         next unless units
 
         units.each_key do |unit|
+          sym = currency_symbols[unit]
+          return sym if sym
           return unit if unit.is_a?(String) && unit.length <= 3 && unit == unit.upcase
         end
       end
+
       # For FilingFacts, try the facts_map
       if @facts.respond_to?(:facts_map)
         @facts.facts_map.each_value do |values|
           next unless values.any?
 
           values.each do |v|
-            return v["unit"] if v["unit"].is_a?(String) && v["unit"].length <= 3 && v["unit"] == v["unit"].upcase
+            unit = v["unit"]
+            next unless unit.is_a?(String)
+
+            sym = currency_symbols[unit]
+            return sym if sym
+            return unit if unit.length <= 3 && unit == unit.upcase
           end
         end
       end
-      "USD"
+
+      # Default fallback (Python edgartools defaults to "$")
+      "$"
     end
 
     def get_financial_metrics
-      {
-        revenue: get_revenue,
-        net_income: get_net_income,
-        operating_income: get_operating_income,
-        total_assets: get_total_assets,
-        total_liabilities: get_total_liabilities,
-        stockholders_equity: get_stockholders_equity,
-        operating_cash_flow: get_operating_cash_flow,
-        free_cash_flow: get_free_cash_flow,
-        gross_profit: get_gross_profit,
-        eps: get_earnings_per_share,
-        current_assets: get_current_assets,
-        current_liabilities: get_current_liabilities,
-        capital_expenditures: get_capital_expenditures
+      revenue = get_revenue
+      net_income = get_net_income
+      operating_income = get_operating_income
+      total_assets = get_total_assets
+      total_liabilities = get_total_liabilities
+      equity = get_stockholders_equity
+      ocf = get_operating_cash_flow
+      fcf = get_free_cash_flow
+      gross_profit = get_gross_profit
+      eps = get_earnings_per_share
+      current_assets = get_current_assets
+      current_liabilities = get_current_liabilities
+      capex = get_capital_expenditures
+      shares_basic = get_shares_outstanding_basic
+      shares_diluted = get_shares_outstanding_diluted
+
+      metrics = {
+        revenue: revenue,
+        operating_income: operating_income,
+        net_income: net_income,
+        total_assets: total_assets,
+        total_liabilities: total_liabilities,
+        stockholders_equity: equity,
+        current_assets: current_assets,
+        current_liabilities: current_liabilities,
+        operating_cash_flow: ocf,
+        capital_expenditures: capex,
+        free_cash_flow: fcf,
+        shares_outstanding_basic: shares_basic,
+        shares_outstanding_diluted: shares_diluted,
+        gross_profit: gross_profit,
+        eps: eps
       }
+
+      # Calculate ratios (matching Python edgartools)
+      if current_assets && current_liabilities&.positive?
+        metrics[:current_ratio] = current_assets / current_liabilities.to_f
+      end
+
+      metrics[:debt_to_assets] = total_liabilities / total_assets.to_f if total_liabilities && total_assets&.positive?
+
+      metrics
     end
     # rubocop:enable Naming/AccessorMethodName
 

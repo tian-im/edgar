@@ -86,12 +86,15 @@ RSpec.describe Edgar::Financials do
     end
 
     it "delegates get_currency_symbol" do
-      expect(financials.get_currency_symbol).to eq("USD")
+      expect(financials.get_currency_symbol).to eq("$")
     end
 
     it "delegates get_financial_metrics" do
       metrics = financials.get_financial_metrics
       expect(metrics[:revenue]).to eq(391_035_000_000)
+      # New keys added to match Python edgartools get_financial_metrics
+      expect(metrics).to have_key(:shares_outstanding_basic)
+      expect(metrics).to have_key(:shares_outstanding_diluted)
     end
 
     it "get_revenue with limit: returns array" do
@@ -153,6 +156,40 @@ RSpec.describe Edgar::Financials do
     end
   end
 
+  describe "get_financial_metrics with ratio data" do
+    let(:ratio_data) do
+      { "facts" => { "us-gaap" => {
+        "AssetsCurrent" => {
+          "label" => "Current Assets",
+          "units" => { "USD" => [{ "end" => "2024-09-28", "val" => 150_000_000_000 }] }
+        },
+        "LiabilitiesCurrent" => {
+          "label" => "Current Liabilities",
+          "units" => { "USD" => [{ "end" => "2024-09-28", "val" => 100_000_000_000 }] }
+        },
+        "Assets" => {
+          "label" => "Total Assets",
+          "units" => { "USD" => [{ "end" => "2024-09-28", "val" => 350_000_000_000 }] }
+        },
+        "Liabilities" => {
+          "label" => "Total Liabilities",
+          "units" => { "USD" => [{ "end" => "2024-09-28", "val" => 200_000_000_000 }] }
+        }
+      } } }
+    end
+
+    before do
+      stub_sec_json(Edgar::Config.company_facts_url(999_997), ratio_data)
+    end
+
+    it "calculates current_ratio and debt_to_assets" do
+      fin = described_class.new(cik: 999_997)
+      metrics = fin.get_financial_metrics
+      expect(metrics[:current_ratio]).to eq(1.5)
+      expect(metrics[:debt_to_assets]).to be_within(0.001).of(0.5714)
+    end
+  end
+
   describe "get_free_cash_flow with data" do
     let(:fcf_data) do
       { "facts" => { "us-gaap" => {
@@ -183,11 +220,11 @@ RSpec.describe Edgar::Financials do
   end
 
   describe "get_currency_symbol with FilingFacts" do
-    it "returns USD via FilingFacts path" do
+    it "returns USD symbol via FilingFacts path" do
       xbrl = Edgar::XBRL::XBRL.new("<xbrl></xbrl>")
       ff = Edgar::FilingFacts.new(xbrl)
       fin = described_class.new(facts: ff)
-      expect(fin.get_currency_symbol).to eq("USD")
+      expect(fin.get_currency_symbol).to eq("$")
     end
 
     it "follows facts_map fallback when us_gaap has no match" do
@@ -197,7 +234,25 @@ RSpec.describe Edgar::Financials do
         %i[us_gaap facts_map].include?(method) || super
       end
       fin = described_class.new(facts: fake)
-      expect(fin.get_currency_symbol).to eq("USD")
+      expect(fin.get_currency_symbol).to eq("$")
+    end
+
+    it "returns raw unit for unknown currency code from us-gaap" do
+      data_with_unknown = { "facts" => { "us-gaap" => {
+        "Revenues" => { "label" => "Revenues", "units" => { "XXX" => [{ "val" => 100 }] } }
+      } } }
+      stub_sec_json(Edgar::Config.company_facts_url(999_996), data_with_unknown)
+      fin = described_class.new(cik: 999_996)
+      expect(fin.get_currency_symbol).to eq("XXX")
+    end
+
+    it "returns raw unit for unknown currency code from facts_map" do
+      fake = Struct.new(:us_gaap, :facts_map).new({}, { "Revenues" => [{ "unit" => "XXX", "val" => 100 }] })
+      def fake.respond_to?(method, *args)
+        %i[us_gaap facts_map].include?(method) || super
+      end
+      fin = described_class.new(facts: fake)
+      expect(fin.get_currency_symbol).to eq("XXX")
     end
   end
 
