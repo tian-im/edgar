@@ -1,11 +1,11 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "agent": {
-    "ruby-engineer": {
-      "path": ".opencode/agents/ruby-engineer"
+    "build": {
+      "prompt": "{file:./.opencode/prompts/ruby-engineer.md}"
     },
-    "edgar-expert": {
-      "path": ".opencode/agents/edgar-expert"
+    "plan": {
+      "prompt": "{file:./.opencode/prompts/ruby-engineer.md}"
     }
   }
 }
