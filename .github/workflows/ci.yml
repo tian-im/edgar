@@ -18,6 +18,16 @@ jobs:
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
-      - run: bundle exec rspec
+      - name: Run tests in parallel
+        run: bundle exec parallel_test spec/ -n "$(nproc)" --type rspec 2>&1 | tee /tmp/rspec_output.txt
         env:
           EDGAR_IDENTITY: "CI Runner ci@example.com"
+      - name: Verify zero VCR errors
+        run: |
+          count=$(grep -c "VCR does not know how to handle" /tmp/rspec_output.txt || true)
+          if [ "$count" -ne 0 ]; then
+            echo "::error::FAILED: $count VCR error(s) found"
+            grep "VCR does not know how to handle" /tmp/rspec_output.txt
+            exit 1
+          fi
+          echo "OK: 0 VCR errors"
