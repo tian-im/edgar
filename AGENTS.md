@@ -51,7 +51,7 @@ Edgar.Company("AAPL")
 - **HTTP**: always use `Edgar.http_client` singleton (`download_json` / `download_text`)
 - **URLs**: add new endpoints as methods in `Edgar::Config`
 - **Fact accessors**: `EntityFacts#get_*` / `FilingFacts#get_*` return `Numeric` by default, accept `annual:` (default `true`) and `period:` (e.g. `"2025-FY"`). Pass `limit: N` to get `Array[Hash]` of raw facts. Prefer `_select_value` over `concept_values` for new lookups to maintain consistent period-selection logic.
-- **TTM**: `EntityFacts#ttm` sums 4 most recent quarterly values (with `fp` in Q1-Q4). Falls back to annual difference (`latest_FY - year_ago_FY`) when fewer than 4 quarters exist. Falls back further to raw `latest - year_ago` when no `fp` fields exist.
+- **TTM**: `EntityFacts#ttm` matches Python edgartools' `TTMCalculator`. Classifies facts by period duration (quarter: 70-120d, YTD_6M: 140-229d, YTD_9M: 230-329d, annual: 330-420d). Derives Q2=YTD_6M-Q1, Q3=YTD_9M-YTD_6M, Q4=FY-YTD_9M. Deduplicates by period_end (preferring periodic forms and most recent filing_date). Sums 4 most recent quarters. Returns `nil` when fewer than 4 quarters available (no incorrect annual-difference fallback). Falls back to `fp`-based quarterly selection when values lack `start` dates.
 - **Financials**: `Company#financials` tries XBRL from the latest 10-K/20-F/40-F first (matching Python), falling back to `EntityFacts` if no filing or XBRL available.
 - **XBRL values**: `FilingFacts#build_facts_map` uses `to_f` (not `to_i`) to preserve decimal facts like EPS.
 - **XBRL `financial_concepts`**: Searches all namespaces containing `us-gaap` or `dei`, not just the first one discovered.

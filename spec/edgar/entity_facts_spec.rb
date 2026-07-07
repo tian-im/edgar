@@ -432,12 +432,9 @@ RSpec.describe Edgar::EntityFacts do
 
   describe "TTM calculations" do
     describe "#ttm" do
-      it "calculates TTM for a concept with sufficient data" do
+      it "returns nil for annual-only data without start dates (needs 4 quarterly periods)" do
         result = facts.ttm("Revenues")
-        expect(result).to be_a(Hash)
-        expect(result).to have_key("val")
-        expect(result).to have_key("end")
-        expect(result["val"]).to eq(391_035_000_000 - 383_285_000_000)
+        expect(result).to be_nil
       end
 
       it "returns nil with insufficient data" do
@@ -447,26 +444,20 @@ RSpec.describe Edgar::EntityFacts do
     end
 
     describe "#ttm_revenue" do
-      it "returns TTM revenue" do
-        result = facts.ttm_revenue
-        expect(result).to be_a(Hash)
-        expect(result).to have_key("val")
+      it "returns nil without quarterly data" do
+        expect(facts.ttm_revenue).to be_nil
       end
     end
 
     describe "#ttm_net_income" do
-      it "returns TTM net income" do
-        result = facts.ttm_net_income
-        expect(result).to be_a(Hash)
-        expect(result).to have_key("val")
+      it "returns nil without quarterly data" do
+        expect(facts.ttm_net_income).to be_nil
       end
     end
 
     describe "#ttm_operating_income" do
-      it "returns TTM operating income" do
-        result = facts.ttm_operating_income
-        expect(result).to be_a(Hash)
-        expect(result).to have_key("val")
+      it "returns nil without quarterly data" do
+        expect(facts.ttm_operating_income).to be_nil
       end
     end
 
@@ -505,13 +496,13 @@ RSpec.describe Edgar::EntityFacts do
         stub_sec_json(Edgar::Config.company_facts_url(999_888), fp_ttm_data)
       end
 
-      it "sums 4 most recent quarters for TTM" do
+      it "sums 4 most recent quarters for TTM (deriving Q4 from FY)" do
         result = fp_facts.ttm("RevenueFromContractWithCustomerExcludingAssessedTax")
         expect(result).to be_a(Hash)
         expect(result).to have_key("val")
-        expected = 85_000_000_000 + 90_000_000_000 + 110_000_000_000 + 100_000_000_000
-        expect(result["val"]).to eq(expected)
-        expect(result["end"]).to eq("2025-06-28")
+        # Q1(110B) + Q2(90B) + Q3(85B) + derived_Q4(391B-285B=106B) = 391B
+        expect(result["val"]).to eq(391_000_000_000)
+        expect(result["end"]).to eq("2025-09-27")
       end
 
       it "returns nil when fewer than 4 quarters" do
@@ -524,7 +515,7 @@ RSpec.describe Edgar::EntityFacts do
         expect(result).to be_nil
       end
 
-      it "uses annual fallback when 2+ annuals exist" do
+      it "returns nil for annual-only data without quarterly periods" do
         data_2annual = { "facts" => { "us-gaap" => {
           "TestConcept" => {
             "label" => "Test", "units" => { "USD" => [
@@ -535,14 +526,23 @@ RSpec.describe Edgar::EntityFacts do
         } } }
         stub_sec_json(Edgar::Config.company_facts_url(999_888), data_2annual)
         ef = described_class.new(cik: 999_888)
-        result = ef.ttm("TestConcept")
-        expect(result).to be_a(Hash)
-        expect(result["val"]).to eq(100)
+        expect(ef.ttm("TestConcept")).to be_nil
       end
     end
 
     describe "TTM edge cases" do
-      it "handles concepts with non-12-month gap" do
+      it "returns nil for values with invalid date strings" do
+        data = { "facts" => { "us-gaap" => {
+          "TestConcept" => { "label" => "Test", "units" => { "USD" => [
+            { "end" => "not-a-date", "start" => "also-bad", "val" => 100 }
+          ] } }
+        } } }
+        stub_sec_json(Edgar::Config.company_facts_url(777_777), data)
+        ef = described_class.new(cik: 777_777)
+        expect(ef.ttm("TestConcept")).to be_nil
+      end
+
+      it "returns nil for values without start dates or fp fields" do
         non_annual = {
           "facts" => {
             "us-gaap" => {
@@ -558,12 +558,10 @@ RSpec.describe Edgar::EntityFacts do
         }
         stub_sec_json(Edgar::Config.company_facts_url(320_193), non_annual)
         ef = described_class.new(cik: 320_193)
-        result = ef.ttm("Revenues")
-        expect(result).to be_a(Hash)
-        expect(result).to have_key("val")
+        expect(ef.ttm("Revenues")).to be_nil
       end
 
-      it "handles months_diff > 12" do
+      it "returns nil for instant facts without start dates" do
         stub_sec_json(Edgar::Config.company_facts_url(320_193), {
                         "facts" => {
                           "us-gaap" => {
@@ -578,8 +576,114 @@ RSpec.describe Edgar::EntityFacts do
                         }
                       })
         ef = described_class.new(cik: 320_193)
-        result = ef.ttm("Assets")
+        expect(ef.ttm("Assets")).to be_nil
+      end
+
+      it "derives Q2 from YTD_6M minus Q1" do
+        data = { "facts" => { "us-gaap" => {
+          "TestConcept" => { "label" => "Test", "units" => { "USD" => [
+            { "end" => "2025-12-27", "val" => 140_000_000_000, "fp" => "Q1", "start" => "2025-09-28" },
+            { "end" => "2025-12-27", "val" => 260_000_000_000, "fp" => "Q2", "start" => "2025-09-28" }
+          ] } }
+        } } }
+        stub_sec_json(Edgar::Config.company_facts_url(111_111), data)
+        ef = described_class.new(cik: 111_111)
+        # 260B (YTD_6M) - 140B (Q1) = 120B derived Q2; need 4 quarters for TTM
+        # Without enough quarters, returns nil
+        expect(ef.ttm("TestConcept")).to be_nil
+      end
+
+      it "derives Q4 from FY minus YTD_9M" do
+        data = { "facts" => { "us-gaap" => {
+          "TestConcept" => { "label" => "Test", "units" => { "USD" => [
+            { "end" => "2025-09-27", "val" => 400_000_000_000, "fp" => "FY", "start" => "2024-09-28" },
+            { "end" => "2025-06-28", "val" => 300_000_000_000, "fp" => "Q3", "start" => "2024-09-28" },
+            { "end" => "2025-03-29", "val" => 200_000_000_000, "fp" => "Q2", "start" => "2024-09-28" },
+            { "end" => "2024-12-28", "val" => 100_000_000_000, "fp" => "Q1", "start" => "2024-09-28" }
+          ] } }
+        } } }
+        stub_sec_json(Edgar::Config.company_facts_url(222_222), data)
+        ef = described_class.new(cik: 222_222)
+        result = ef.ttm("TestConcept")
+
+        # Q1(100B) is QUARTER(91d), YTD_6M Q2(200B, 182d), YTD_9M Q3(300B, 273d), FY(400B, 364d)
+        # Q2 = 200B - 100B = 100B, Q3 = 300B - 200B = 100B, Q4 = 400B - 300B = 100B
+        # Last 4: Q1(100B) + derived Q2(100B) + derived Q3(100B) + derived Q4(100B) = 400B
         expect(result).to be_a(Hash)
+        expect(result["val"]).to eq(400_000_000_000)
+        expect(result["end"]).to eq("2025-09-27")
+      end
+
+      it "deduplicates by period_end preferring periodic forms" do
+        data = { "facts" => { "us-gaap" => {
+          "TestConcept" => { "label" => "Test", "units" => { "USD" => [
+            { "end" => "2025-06-28", "val" => 80_000_000_000, "fp" => "Q3", "start" => "2025-03-29", "form" => "10-Q", "filed" => "2025-08-01" },
+            { "end" => "2025-06-28", "val" => 85_000_000_000, "fp" => "Q3", "start" => "2025-03-29", "form" => "10-Q/A", "filed" => "2025-08-15" },
+            { "end" => "2025-03-29", "val" => 90_000_000_000, "fp" => "Q2", "start" => "2024-12-28", "form" => "10-Q", "filed" => "2025-05-01" },
+            { "end" => "2024-12-28", "val" => 100_000_000_000, "fp" => "Q1", "start" => "2024-09-28", "form" => "10-Q", "filed" => "2025-02-01" },
+            # Annual for derivation
+            { "end" => "2025-09-27", "val" => 365_000_000_000, "fp" => "FY", "start" => "2024-09-28", "form" => "10-K", "filed" => "2025-10-31" },
+            { "end" => "2025-06-28", "val" => 270_000_000_000, "fp" => "Q3", "start" => "2024-09-28", "form" => "10-Q", "filed" => "2025-08-01" }
+          ] } }
+        } } }
+        stub_sec_json(Edgar::Config.company_facts_url(333_333), data)
+        ef = described_class.new(cik: 333_333)
+        result = ef.ttm("TestConcept")
+        # Q1(100B) + Q2(90B) + deduped_Q3(85B, from 10-Q/A) + derived Q4(365-270=95B) = 370B
+        expect(result).to be_a(Hash)
+        expect(result["val"]).to eq(370_000_000_000)
+      end
+
+      it "skips negative derived values and returns nil when insufficient quarters" do
+        # YTD_6M < Q1 → negative Q2 → skip
+        data = { "facts" => { "us-gaap" => {
+          "TestConcept" => { "label" => "Test", "units" => { "USD" => [
+            { "end" => "2025-12-27", "val" => 100_000_000_000, "fp" => "Q1", "start" => "2025-09-28" },
+            { "end" => "2025-12-27", "val" => 50_000_000_000, "fp" => "Q2", "start" => "2025-09-28" }
+          ] } }
+        } } }
+        stub_sec_json(Edgar::Config.company_facts_url(444_444), data)
+        ef = described_class.new(cik: 444_444)
+        expect(ef.ttm("TestConcept")).to be_nil
+      end
+
+      it "uses fp-based fallback for values with fp but no start dates" do
+        data = { "facts" => { "us-gaap" => {
+          "TestConcept" => { "label" => "Test", "units" => { "USD" => [
+            { "end" => "2025-09-27", "val" => 85_000_000_000, "fp" => "Q4", "fy" => 2025 },
+            { "end" => "2025-06-28", "val" => 90_000_000_000, "fp" => "Q3", "fy" => 2025 },
+            { "end" => "2025-03-29", "val" => 95_000_000_000, "fp" => "Q2", "fy" => 2025 },
+            { "end" => "2024-12-28", "val" => 100_000_000_000, "fp" => "Q1", "fy" => 2025 }
+          ] } }
+        } } }
+        stub_sec_json(Edgar::Config.company_facts_url(555_555), data)
+        ef = described_class.new(cik: 555_555)
+        result = ef.ttm("TestConcept")
+        expect(result).to be_a(Hash)
+        expect(result["val"]).to eq(370_000_000_000)
+        expect(result["end"]).to eq("2025-09-27")
+      end
+
+      it "derives Q4 from FY minus Q1Q2Q3 when no YTD_9M exists" do
+        data = { "facts" => { "us-gaap" => {
+          "TestConcept" => { "label" => "Test", "units" => { "USD" => [
+            { "end" => "2026-01-31", "val" => 500_000_000_000, "fp" => "FY", "start" => "2025-02-01" },
+            { "end" => "2025-10-31", "val" => 30_000_000_000, "fp" => "Q3", "start" => "2025-08-01" },
+            { "end" => "2025-07-31", "val" => 20_000_000_000, "fp" => "Q2", "start" => "2025-05-01" },
+            { "end" => "2025-04-30", "val" => 10_000_000_000, "fp" => "Q1", "start" => "2025-02-01" },
+            { "end" => "2025-01-31", "val" => 400_000_000_000, "fp" => "FY", "start" => "2024-02-01" },
+            { "end" => "2024-10-31", "val" => 25_000_000_000, "fp" => "Q3", "start" => "2024-08-01" },
+            { "end" => "2024-07-31", "val" => 15_000_000_000, "fp" => "Q2", "start" => "2024-05-01" },
+            { "end" => "2024-04-30", "val" => 5_000_000_000, "fp" => "Q1", "start" => "2024-02-01" }
+          ] } }
+        } } }
+        stub_sec_json(Edgar::Config.company_facts_url(666_666), data)
+        ef = described_class.new(cik: 666_666)
+        result = ef.ttm("TestConcept")
+        # FY2026(500B) - Q1(10B) - Q2(20B) - Q3(30B) = Q4(440B)
+        # Last 4 quarters: Q1(10B, Apr25) + Q2(20B, Jul25) + Q3(30B, Oct25) + derived Q4(440B, Jan26) = 500B
+        expect(result).to be_a(Hash)
+        expect(result["val"]).to eq(500_000_000_000)
       end
     end
   end
