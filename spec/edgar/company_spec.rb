@@ -157,6 +157,7 @@ RSpec.describe Edgar::Company do
       stub_tickers
       company = described_class.new(ticker: "AAPL")
       filing = build_filing(form: "10-K")
+      stub_filing(filing)
       allow(company).to receive(:latest_tenk).and_return(filing)
       stub_sec_json(Edgar::Config.company_facts_url(320_193),
                     { "facts" => { "us-gaap" => {} } })
@@ -170,6 +171,7 @@ RSpec.describe Edgar::Company do
       stub_tickers
       company = described_class.new(ticker: "AAPL")
       filing = build_filing(form: "10-Q")
+      stub_filing(filing)
       allow(company).to receive(:latest_tenq).and_return(filing)
       stub_sec_json(Edgar::Config.company_facts_url(320_193),
                     { "facts" => { "us-gaap" => {} } })
@@ -309,8 +311,10 @@ RSpec.describe Edgar::Company do
     it "falls back to 20-F when no 10-K" do
       stub_submissions
       company = described_class.new(cik: 320_193)
+      filing = build_filing(form: "20-F")
+      stub_filing(filing)
       allow(company).to receive(:latest_tenk).and_return(nil)
-      allow(company).to receive(:find_latest_filing_by_form).with("20-F").and_return(build_filing(form: "20-F"))
+      allow(company).to receive(:find_latest_filing_by_form).with("20-F").and_return(filing)
       stub_sec_json(Edgar::Config.company_facts_url(320_193), { "facts" => { "us-gaap" => {} } })
       result = company.get_financials
       expect(result).to be_a(Edgar::Financials)
@@ -329,8 +333,10 @@ RSpec.describe Edgar::Company do
     it "falls back to 6-K when no 10-Q" do
       stub_submissions
       company = described_class.new(cik: 320_193)
+      filing = build_filing(form: "6-K")
+      stub_filing(filing)
       allow(company).to receive(:latest_tenq).and_return(nil)
-      allow(company).to receive(:find_latest_filing_by_form).with("6-K").and_return(build_filing(form: "6-K"))
+      allow(company).to receive(:find_latest_filing_by_form).with("6-K").and_return(filing)
       stub_sec_json(Edgar::Config.company_facts_url(320_193), { "facts" => { "us-gaap" => {} } })
       result = company.get_quarterly_financials
       expect(result).to be_a(Edgar::Financials)

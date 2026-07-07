@@ -668,11 +668,11 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
         expect(obj.items).to be_a(Hash)
       end
 
-      it "has business section (may be nil for iXBRL)" do
+      it "has business section (may be nil for iXBRL)", vcr: { cassette_name: "aapl/filing_text" } do
         expect(obj.business).to be_a(String).or be_nil
       end
 
-      it "has financial_statements (may be nil for iXBRL)" do
+      it "has financial_statements (may be nil for iXBRL)", vcr: { cassette_name: "aapl/filing_text" } do
         expect(obj.financial_statements).to be_a(String).or be_nil
       end
 

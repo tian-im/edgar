@@ -27,6 +27,17 @@ VCR.configure do |config|
     record: :once,
     match_requests_on: %i[method uri]
   }
+  # Ignore requests for filing document URLs that are never recorded in VCR
+  # cassettes. This covers:
+  #   - The synthetic filing accession used in unit-test stubs (0000320193-24-000123)
+  #   - XBRL taxonomy files (cal.xml, def.xml, lab.xml, pre.xml) which are too
+  #     large and numerous to record in cassettes
+  config.ignore_request do |request|
+    uri = request.uri
+    uri.include?("0000320193-24-000123") ||
+      uri.include?("000032019324000123") ||
+      uri.match?(/_(cal|def|lab|pre)\.xml/)
+  end
   config.filter_sensitive_data("<EDGAR_IDENTITY>") { Edgar::Config.user_agent }
   config.filter_sensitive_data("<BEARER_TOKEN>") do |interaction|
     interaction.request.headers["Authorization"]&.first
@@ -67,6 +78,18 @@ def stub_sec_gzip(url, body)
   gz.close
   stub_request(:get, url)
     .to_return(status: 200, body: io.string, headers: { "Content-Encoding" => "gzip" })
+end
+
+def stub_filing(filing)
+  url = filing.homepage_url
+  stub_request(:get, url).to_return(status: 200, body: "<html><body>Filing</body></html>", headers: { "Content-Type" => "text/html" })
+  text_url = filing.text_url
+  stub_request(:get, text_url).to_return(status: 200, body: "SEC-HEADER-TEST", headers: {})
+  doc_url = filing.filing_url
+  stub_request(:get, doc_url).to_return(status: 200, body: "<html><body>Doc</body></html>", headers: { "Content-Type" => "text/html" })
+  # Stub XBRL-related files under the filing's base directory
+  base_url = filing.base_dir
+  stub_request(:get, %r{\A#{Regexp.escape(base_url)}/}).to_return(status: 404, body: "")
 end
 
 def stub_sec_error(url, status: 500)

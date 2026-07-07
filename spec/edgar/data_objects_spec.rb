@@ -3,6 +3,14 @@
 RSpec.describe Edgar::DataObjects do
   let(:filing) { build_filing }
 
+  # Stub common filing URLs to prevent VCR errors when data objects
+  # access filing.text or filing.homepage internally.
+  before do
+    f = build_filing
+    stub_request(:get, f.text_url).to_return(status: 200, body: "Item 1. Business\nItem 1A. Risk Factors")
+    stub_request(:get, f.homepage_url).to_return(status: 200, body: "<html><body>Filing</body></html>")
+  end
+
   describe ".for" do
     it "returns TenK for 10-K" do
       obj = described_class.for(build_filing(form: "10-K"))
@@ -250,11 +258,11 @@ RSpec.describe Edgar::DataObjects do
     end
 
     it "returns business section" do
-      expect(obj.business).to be_nil
+      expect(obj.business).to eq("Business")
     end
 
     it "returns risk_factors" do
-      expect(obj.risk_factors).to be_nil
+      expect(obj.risk_factors).to eq("Risk Factors")
     end
 
     it "returns financial_statements" do
