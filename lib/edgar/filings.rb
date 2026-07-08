@@ -69,54 +69,19 @@ module Edgar
       Filings.new(@entries.sample(count), original_state: @original_state)
     end
 
-    # rubocop:disable Metrics/AbcSize
     def filter(form: nil, filing_date: nil, date: nil, cik: nil, ticker: nil,
                exchange: nil, company_name: nil,
                amendments: nil, date_start: nil, date_end: nil)
       filtered = @entries.select do |f|
-        match = true
-
-        if form
-          forms = Array(form)
-          match &= forms.include?(f.form)
-        end
-
-        match &= f.cik == cik.to_i if cik
-
-        match &= f.company&.downcase&.include?(ticker.downcase) if ticker
-
-        match &= f.company&.downcase&.include?(company_name.downcase) if company_name
-
-        if exchange
-          ex = Array(exchange).map(&:downcase)
-          entity_exchanges = EntityData.new(cik: f.cik).exchanges.map(&:downcase)
-          match &= (ex & entity_exchanges).any?
-        end
-
-        fd_param = date || filing_date
-        if fd_param
-          fd = fd_param.is_a?(Date) ? fd_param : Date.parse(fd_param.to_s)
-          match &= f.filing_date == fd
-        end
-
-        if date_start
-          ds = date_start.is_a?(Date) ? date_start : Date.parse(date_start.to_s)
-          match &= f.filing_date >= ds
-        end
-
-        if date_end
-          de = date_end.is_a?(Date) ? date_end : Date.parse(date_end.to_s)
-          match &= f.filing_date <= de
-        end
-
-        match &= !f.form.to_s.end_with?("/A") if amendments == false
-
-        match
+        matches_filters?(f,
+                         form: form, cik: cik, ticker: ticker, company_name: company_name,
+                         exchange: exchange, filing_date: filing_date || date,
+                         date_start: date_start, date_end: date_end,
+                         amendments: amendments)
       end
 
       Filings.new(filtered, original_state: @original_state)
     end
-    # rubocop:enable Metrics/AbcSize
 
     def find_by_company(company_name)
       filter(company_name: company_name)
@@ -212,6 +177,34 @@ module Edgar
         date_range: date_range_str,
         form_counts: form_counts
       }
+    end
+
+    private
+
+    def matches_filters?(filing, form: nil, cik: nil, ticker: nil, company_name: nil,
+                         exchange: nil, filing_date: nil,
+                         date_start: nil, date_end: nil, amendments: nil)
+      return false if form && !Array(form).include?(filing.form)
+      return false if cik && filing.cik != cik.to_i
+      return false if ticker && !filing.company&.downcase&.include?(ticker.downcase)
+      return false if company_name && !filing.company&.downcase&.include?(company_name.downcase)
+      return false if exchange && !exchange_match?(filing, exchange)
+      return false if filing_date && parse_date(filing_date) != filing.filing_date
+      return false if date_start && filing.filing_date < parse_date(date_start)
+      return false if date_end && filing.filing_date > parse_date(date_end)
+      return false if amendments == false && filing.form.to_s.end_with?("/A")
+
+      true
+    end
+
+    def exchange_match?(filing, exchange)
+      ex = Array(exchange).map(&:downcase)
+      entity_exchanges = EntityData.new(cik: filing.cik).exchanges.map(&:downcase)
+      (ex & entity_exchanges).any?
+    end
+
+    def parse_date(value)
+      value.is_a?(Date) ? value : Date.parse(value.to_s)
     end
   end
 end

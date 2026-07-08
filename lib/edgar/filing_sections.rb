@@ -36,7 +36,7 @@ module Edgar
       markers
     end
 
-    def self.find_sections(sgml_text, form_type: nil) # rubocop:disable Lint/UnusedMethodArgument
+    def self.find_sections(sgml_text, **_unused)
       extract_sections(sgml_text)
     end
   end

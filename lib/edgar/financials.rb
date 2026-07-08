@@ -5,6 +5,34 @@ module Edgar
   # accessors matching Python edgartools' Financials API.
   # rubocop:disable Metrics/ClassLength
   class Financials
+    # Map ISO 4217 currency codes to symbols (matches Python edgartools)
+    CURRENCY_SYMBOLS = {
+      "USD" => "$",
+      "EUR" => "\u20AC",
+      "GBP" => "\u00A3",
+      "JPY" => "\u00A5",
+      "CAD" => "C$",
+      "CHF" => "Fr",
+      "AUD" => "A$",
+      "CNY" => "\u00A5",
+      "HKD" => "HK$",
+      "NZD" => "NZ$",
+      "SEK" => "kr",
+      "NOK" => "kr",
+      "DKK" => "kr",
+      "INR" => "\u20B9",
+      "BRL" => "R$",
+      "ZAR" => "R",
+      "MXN" => "Mex$",
+      "SGD" => "S$",
+      "TWD" => "NT$",
+      "KRW" => "\u20A9",
+      "RUB" => "\u20BD",
+      "PLN" => "z\u0142",
+      "TRY" => "\u20BA",
+      "ILS" => "\u20AA"
+    }.freeze
+
     attr_reader :facts
 
     def initialize(cik: nil, facts: nil)
@@ -204,36 +232,8 @@ module Edgar
       end
     end
 
-    # rubocop:disable Naming/AccessorMethodName, Metrics/MethodLength
+    # rubocop:disable Naming/AccessorMethodName
     def get_currency_symbol
-      # Map ISO 4217 currency codes to symbols (matches Python edgartools)
-      currency_symbols = {
-        "USD" => "$",
-        "EUR" => "\u20AC",
-        "GBP" => "\u00A3",
-        "JPY" => "\u00A5",
-        "CAD" => "C$",
-        "CHF" => "Fr",
-        "AUD" => "A$",
-        "CNY" => "\u00A5",
-        "HKD" => "HK$",
-        "NZD" => "NZ$",
-        "SEK" => "kr",
-        "NOK" => "kr",
-        "DKK" => "kr",
-        "INR" => "\u20B9",
-        "BRL" => "R$",
-        "ZAR" => "R",
-        "MXN" => "Mex$",
-        "SGD" => "S$",
-        "TWD" => "NT$",
-        "KRW" => "\u20A9",
-        "RUB" => "\u20BD",
-        "PLN" => "z\u0142",
-        "TRY" => "\u20BA",
-        "ILS" => "\u20AA"
-      }.freeze
-
       # Try to find the currency from us-gaap units.
       # EntityFacts returns Hash-format concepts with a "units" sub-hash.
       # FilingFacts returns Array-format concepts with a "unit" string key.
@@ -241,12 +241,8 @@ module Edgar
         if concept.is_a?(Array)
           # FilingFacts format: each element is a fact hash with "unit" key
           concept.each do |v|
-            unit = v["unit"]
-            next unless unit.is_a?(String)
-
-            sym = currency_symbols[unit]
-            return sym if sym
-            return unit if unit.length <= 3 && unit == unit.upcase
+            result = currency_from_unit(v["unit"])
+            return result if result
           end
         else
           # EntityFacts format: concept hash with "units" sub-hash
@@ -254,9 +250,8 @@ module Edgar
           next unless units
 
           units.each_key do |unit|
-            sym = currency_symbols[unit]
-            return sym if sym
-            return unit if unit.is_a?(String) && unit.length <= 3 && unit == unit.upcase
+            result = currency_from_unit(unit)
+            return result if result
           end
         end
       end
@@ -267,12 +262,8 @@ module Edgar
           next unless values.any?
 
           values.each do |v|
-            unit = v["unit"]
-            next unless unit.is_a?(String)
-
-            sym = currency_symbols[unit]
-            return sym if sym
-            return unit if unit.length <= 3 && unit == unit.upcase
+            result = currency_from_unit(v["unit"])
+            return result if result
           end
         end
       end
@@ -325,7 +316,7 @@ module Edgar
 
       metrics
     end
-    # rubocop:enable Naming/AccessorMethodName, Metrics/MethodLength
+    # rubocop:enable Naming/AccessorMethodName
 
     class << self
       def extract(filing)
@@ -343,6 +334,18 @@ module Edgar
     end
 
     private
+
+    # Look up a currency unit string in CURRENCY_SYMBOLS, returning either
+    # the mapped symbol or the raw unit if it looks like a currency code.
+    def currency_from_unit(unit)
+      return nil unless unit.is_a?(String)
+
+      sym = CURRENCY_SYMBOLS[unit]
+      return sym if sym
+      return unit if unit.length <= 3 && unit == unit.upcase
+
+      nil
+    end
 
     def extract_concepts(concept_names, periods)
       result = {}

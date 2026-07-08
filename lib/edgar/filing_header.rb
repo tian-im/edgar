@@ -42,7 +42,6 @@ module Edgar
 
     private
 
-    # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
     def parse_header(text)
       header_match = text.match(%r{<SEC-HEADER>(.*?)</SEC-HEADER>}m)
       return unless header_match
@@ -60,37 +59,10 @@ module Edgar
         tab_count = line[/\A\t*/].length
 
         if indent.zero?
-          if filer_data
-            @fields["FILER"] ||= []
-            @fields["FILER"] << filer_data
-            filer_data = nil
-            filer_section = nil
-          end
-
-          if ["FILER:", "FILER"].include?(strip)
-            filer_data = {}
-            filer_section = nil
-            next if strip.end_with?(":")
-          end
-
-          if strip.include?(":")
-            k, v = strip.split(":", 2).map(&:strip)
-            k = k.strip.gsub(/\s+/, " ") if k
-            @fields[k] ||= [] if k && !k.empty?
-            @fields[k] << v if k && v && !k.empty?
-          end
+          filer_data, filer_section = finish_filer(filer_data, filer_section)
+          filer_data, filer_section = parse_top_level(line, strip, filer_data)
         elsif tab_count >= 1 || indent >= 1
-          if filer_data
-            if strip.end_with?(":") && !strip.start_with?("-")
-              filer_section = strip.sub(/:+\z/, "").strip
-            elsif strip.include?(":")
-              k, v = strip.split(":", 2).map(&:strip)
-              key = filer_section ? "#{filer_section} #{k}" : k # rubocop:disable Metrics/BlockNesting
-              filer_data[key] = v if k && v && !k.empty?
-            end
-          elsif strip.include?(":") && strip.end_with?(":")
-            filer_section = strip.sub(/:+\z/, "").strip
-          end
+          filer_data, filer_section = parse_indented(strip, filer_data, filer_section)
         end
       end
 
@@ -99,6 +71,46 @@ module Edgar
       @fields["FILER"] ||= []
       @fields["FILER"] << filer_data
     end
-    # rubocop:enable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
+
+    def finish_filer(filer_data, _filer_section)
+      return [nil, nil] unless filer_data
+
+      @fields["FILER"] ||= []
+      @fields["FILER"] << filer_data
+      [nil, nil]
+    end
+
+    def parse_top_level(_line, strip, filer_data)
+      if ["FILER:", "FILER"].include?(strip)
+        filer_data = {}
+        filer_section = nil
+        return [filer_data, filer_section] if strip.end_with?(":")
+      end
+
+      return [filer_data, nil] unless strip.include?(":")
+
+      k, v = strip.split(":", 2).map(&:strip)
+      k = k.strip.gsub(/\s+/, " ") if k
+      if k && !k.empty?
+        @fields[k] ||= []
+        @fields[k] << v if v && !v.empty?
+      end
+      [filer_data, nil]
+    end
+
+    def parse_indented(strip, filer_data, filer_section)
+      if filer_data
+        if strip.end_with?(":") && !strip.start_with?("-")
+          filer_section = strip.sub(/:+\z/, "").strip
+        elsif strip.include?(":")
+          k, v = strip.split(":", 2).map(&:strip)
+          key = filer_section ? "#{filer_section} #{k}" : k
+          filer_data[key] = v if k && v && !k.empty?
+        end
+      elsif strip.include?(":") && strip.end_with?(":")
+        filer_section = strip.sub(/:+\z/, "").strip
+      end
+      [filer_data, filer_section]
+    end
   end
 end
