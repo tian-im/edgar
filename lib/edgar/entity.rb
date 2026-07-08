@@ -79,11 +79,11 @@ module Edgar
     private
 
     def build_filings_from_submissions
-      recent = data.recent_filings
-      forms = recent["form"] || []
-      dates = recent["filingDate"] || []
-      accs = recent["accessionNumber"] || []
-      companies = recent["company"] || []
+      all = data.all_filings
+      forms = all["form"] || []
+      dates = all["filingDate"] || []
+      accs = all["accessionNumber"] || []
+      companies = all["company"] || []
 
       entries = forms.each_with_index.map do |f, i|
         {

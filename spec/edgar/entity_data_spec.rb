@@ -150,6 +150,84 @@ RSpec.describe Edgar::EntityData do
     end
   end
 
+  describe "#all_filings" do
+    it "returns recent filings when no files" do
+      expect(entity_data.all_filings["form"]).to eq(%w[10-K 10-Q])
+    end
+
+    it "merges data from filings.files when present" do
+      stub_sec_json(
+        Edgar::Config.submissions_url(320_193),
+        {
+          "filings" => {
+            "recent" => { "form" => %w[10-K 10-Q], "filingDate" => %w[2024-09-28 2024-08-01],
+                          "accessionNumber" => %w[ACC1 ACC2] },
+            "files" => [{ "name" => "CIK0000320193-submissions-001.json", "filingCount" => 2 }]
+          }
+        }
+      )
+      stub_sec_json(
+        Edgar::Config.submissions_file_url(320_193, "CIK0000320193-submissions-001.json"),
+        { "filings" => { "recent" => { "form" => %w[8-K 10-Q/A],
+                                       "filingDate" => %w[2024-06-01 2024-05-01],
+                                       "accessionNumber" => %w[ACC3 ACC4] } } }
+      )
+      data = described_class.new(cik: 320_193)
+      expect(data.all_filings["form"]).to eq(%w[10-K 10-Q 8-K 10-Q/A])
+    end
+
+    it "handles new keys in filing page that dont exist in target" do
+      stub_sec_json(
+        Edgar::Config.submissions_url(320_193),
+        {
+          "filings" => {
+            "recent" => { "form" => %w[10-K] },
+            "files" => [{ "name" => "page2.json", "filingCount" => 1 }]
+          }
+        }
+      )
+      stub_sec_json(
+        Edgar::Config.submissions_file_url(320_193, "page2.json"),
+        { "filings" => { "recent" => { "primaryDocument" => %w[doc.htm] } } }
+      )
+      data = described_class.new(cik: 320_193)
+      expect(data.all_filings["form"]).to eq(%w[10-K])
+      expect(data.all_filings["primaryDocument"]).to eq(%w[doc.htm])
+    end
+
+    it "handles errors fetching files gracefully" do
+      stub_sec_json(
+        Edgar::Config.submissions_url(320_193),
+        {
+          "filings" => {
+            "recent" => { "form" => %w[10-K], "filingDate" => %w[2024-09-28],
+                          "accessionNumber" => %w[ACC1] },
+            "files" => [{ "name" => "CIK0000320193-submissions-001.json", "filingCount" => 2 }]
+          }
+        }
+      )
+      stub_request(:get, Edgar::Config.submissions_file_url(320_193, "CIK0000320193-submissions-001.json"))
+        .to_timeout
+      data = described_class.new(cik: 320_193)
+      expect(data.all_filings["form"]).to eq(%w[10-K])
+    end
+  end
+
+  describe "#filings_files" do
+    it "returns empty array when no files" do
+      expect(entity_data.filings_files).to eq([])
+    end
+
+    it "returns files array from response" do
+      stub_sec_json(
+        Edgar::Config.submissions_url(320_193),
+        { "filings" => { "files" => [{ "name" => "test.json", "filingCount" => 100 }] } }
+      )
+      data = described_class.new(cik: 320_193)
+      expect(data.filings_files).to eq([{ "name" => "test.json", "filingCount" => 100 }])
+    end
+  end
+
   describe "#to_h" do
     it "returns raw data" do
       expect(entity_data.to_h).to be_a(Hash)

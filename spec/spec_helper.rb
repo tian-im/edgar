@@ -40,7 +40,8 @@ VCR.configure do |config|
     uri = request.uri
     uri.include?("0000320193-24-000123") ||
       uri.include?("000032019324000123") ||
-      uri.match?(/_(cal|def|lab|pre)\.xml/)
+      uri.match?(/_(cal|def|lab|pre)\.xml/) ||
+      uri.match?(%r{submissions/CIK\d+-submissions-\d+\.json})
   end
   config.filter_sensitive_data("<EDGAR_IDENTITY>") { Edgar::Config.user_agent }
   config.filter_sensitive_data("<BEARER_TOKEN>") do |interaction|

@@ -52,8 +52,18 @@ RSpec.describe Edgar::FilingHeader do
   end
 
   describe "#period_of_report" do
-    it "returns the period" do
-      expect(header.period_of_report).to eq("20240928")
+    it "returns the period formatted as ISO date" do
+      expect(header.period_of_report).to eq("2024-09-28")
+    end
+
+    it "passes through non-standard formats unchanged" do
+      h = described_class.new("<SEC-HEADER>\nCONFORMED PERIOD OF REPORT: 2024-Q3\n</SEC-HEADER>")
+      expect(h.period_of_report).to eq("2024-Q3")
+    end
+
+    it "returns nil when missing" do
+      h = described_class.new("<SEC-HEADER>\n</SEC-HEADER>")
+      expect(h.period_of_report).to be_nil
     end
   end
 

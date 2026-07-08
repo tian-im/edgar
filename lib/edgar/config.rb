@@ -54,5 +54,9 @@ module Edgar
     def tickers_url
       "#{SEC_BASE_URL}/files/company_tickers.json"
     end
+
+    def submissions_file_url(_cik, filename)
+      "#{SEC_DATA_URL}/submissions/#{filename}"
+    end
   end
 end

@@ -371,6 +371,39 @@ module Edgar
       end
     end
 
+    # Wraps an ABS distribution report (10-D).
+    class TenD < Base
+      def items
+        @filing.sections
+      end
+
+      def distribution_data
+        @filing.attachments.select { |a| a.document_type == "EX-102" }
+      end
+    end
+
+    # Generic wrapper for XML-based SEC filings (X-17A-5, TA-1, TA-2, etc.).
+    class XmlFiling < Base
+      def xml_data
+        @filing.xml
+      end
+
+      def parsed_xml
+        return nil if xml_data.empty?
+
+        Nokogiri::XML(xml_data)
+      rescue StandardError
+        nil
+      end
+    end
+
+    # Wraps an Alternative Trading System Cessation filing (ATS-N-C).
+    class AtsCessation < Base
+      def ats_name
+        @filing.header.filer_company
+      end
+    end
+
     # Python-compatible alias classes
     EightK = Form8K
     SixK = Form6K
@@ -446,8 +479,12 @@ module Edgar
       "N-MFP2" => MoneyMarketFund,
       "N-MFP3" => MoneyMarketFund,
       "N-PX" => NPX,
+      "10-D" => TenD,
+      "10-D/A" => TenD,
       "24F-2NT" => FundFeeNotice,
       "MA-I" => MunicipalAdvisorForm,
+      "MA" => XmlFiling,
+      "MA-W" => XmlFiling,
       "C" => FormC,
       "C/A" => FormC,
       "C-U" => FormC,
@@ -462,7 +499,16 @@ module Edgar
       "ATS-N/A" => AlternativeTradingSystem,
       "ATS-N-W" => AlternativeTradingSystem,
       "DRS" => DraftRegistrationStatement,
-      "DRS/A" => DraftRegistrationStatement
+      "DRS/A" => DraftRegistrationStatement,
+      "X-17A-5" => XmlFiling,
+      "TA-1" => XmlFiling,
+      "TA-2" => XmlFiling,
+      "TA-W" => XmlFiling,
+      "CFPORTAL" => XmlFiling,
+      "SBSE" => XmlFiling,
+      "SBSE-A" => XmlFiling,
+      "SBSE-W" => XmlFiling,
+      "ATS-N-C" => AtsCessation
     }.freeze
 
     def self.for(filing)

@@ -218,6 +218,24 @@ module Edgar
       nil
     end
 
+    # Shares outstanding — tries DEI entity-level concept first,
+    # then falls back to US-GAAP balance sheet concept.
+    # Matches Python edgartools EntityFacts#shares_outstanding.
+    def shares_outstanding
+      # Try DEI entity-level concept first (most authoritative)
+      val = _select_value("EntityCommonStockSharesOutstanding", annual: false)
+      return val if val
+
+      # Fallback to US-GAAP balance sheet concept (covers multi-class cos like GOOG)
+      val = _select_value("CommonStockSharesOutstanding", annual: false)
+      return val if val
+
+      # Another fallback
+      _select_value("WeightedAverageNumberOfSharesOutstandingBasic", annual: false)
+    end
+
+    alias get_shares_outstanding shares_outstanding
+
     # Trailing Twelve Months (TTM) calculations.
     # Matches Python edgartools' TTMCalculator:
     #   1. Classify facts by period duration (quarter: 70-120d, YTD_6M: 140-229d,

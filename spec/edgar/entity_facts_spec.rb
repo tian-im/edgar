@@ -282,10 +282,37 @@ RSpec.describe Edgar::EntityFacts do
     end
 
     describe "#get_gross_profit" do
-      it "returns gross profit as float" do
+      it "returns gross profit value as float" do
         v = facts.get_gross_profit
         expect(v).to be_a(Numeric)
         expect(v).to eq(183_000_000_000)
+      end
+    end
+
+    describe "#shares_outstanding" do
+      it "returns shares from DEI concept" do
+        expect(facts.shares_outstanding).to eq(15_116_976_000)
+      end
+
+      it "falls back to CommonStockSharesOutstanding when DEI missing" do
+        stub_sec_json(Edgar::Config.company_facts_url(320_193),
+                      { "facts" => { "us-gaap" => {
+                        "CommonStockSharesOutstanding" => {
+                          "label" => "Common Stock Shares Outstanding",
+                          "units" => { "shares" => [{ "end" => "2024-09-28", "val" => 15_000_000_000 }] }
+                        }
+                      } } })
+        expect(described_class.new(cik: 320_193).shares_outstanding).to eq(15_000_000_000)
+      end
+
+      it "returns nil when no concepts available" do
+        stub_sec_json(Edgar::Config.company_facts_url(320_193),
+                      { "facts" => { "us-gaap" => {} } })
+        expect(described_class.new(cik: 320_193).shares_outstanding).to be_nil
+      end
+
+      it "get_shares_outstanding alias matches" do
+        expect(facts.get_shares_outstanding).to eq(facts.shares_outstanding)
       end
     end
   end

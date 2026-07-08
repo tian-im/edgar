@@ -17,7 +17,15 @@ module Edgar
     end
 
     def period_of_report
-      @fields["CONFORMED PERIOD OF REPORT"]&.first
+      raw = @fields["CONFORMED PERIOD OF REPORT"]&.first
+      return nil unless raw
+
+      # Format YYYYMMDD as YYYY-MM-DD (ISO 8601)
+      if raw.match?(/\A\d{8}\z/)
+        "#{raw[0..3]}-#{raw[4..5]}-#{raw[6..7]}"
+      else
+        raw
+      end
     end
 
     def filer_cik

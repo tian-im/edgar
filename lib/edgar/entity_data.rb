@@ -93,7 +93,15 @@ module Edgar
     end
 
     def filing_count
-      (recent_filings["form"] || []).length
+      (all_filings_hash["form"] || []).length
+    end
+
+    def all_filings
+      @all_filings ||= merge_all_filings
+    end
+
+    def filings_files
+      @raw.dig("filings", "files") || []
     end
 
     def to_h
@@ -101,6 +109,53 @@ module Edgar
     end
 
     private
+
+    def all_filings_hash
+      all_filings
+    end
+
+    def merge_all_filings
+      result = deep_copy_filing_hash(recent_filings)
+      filings_files.each do |file_entry|
+        page = fetch_filings_page(file_entry["name"])
+        next unless page
+
+        merge_filing_hash(result, page)
+      end
+      result
+    end
+
+    def fetch_filings_page(filename)
+      url = Config.submissions_file_url(@cik, filename)
+      data = Edgar.http_client.download_json(url)
+      data.dig("filings", "recent")
+    rescue StandardError => e
+      warn "Failed to fetch submissions page #{filename}: #{e.message}"
+      nil
+    end
+
+    def deep_copy_filing_hash(hash)
+      return {} if hash.nil? || hash.empty?
+
+      hash.each_with_object({}) do |(k, v), result|
+        result[k] = v.is_a?(Array) ? v.dup : v
+      end
+    end
+
+    def merge_filing_hash(target, source)
+      return target unless source.is_a?(Hash)
+
+      source.each do |key, values|
+        next unless values.is_a?(Array)
+
+        target[key] = if target[key].is_a?(Array)
+                        target[key] + values
+                      else
+                        values.dup
+                      end
+      end
+      target
+    end
 
     def fetch_data
       url = Config.submissions_url(@cik)

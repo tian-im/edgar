@@ -110,7 +110,7 @@ RSpec.describe Edgar::Filing do
     end
 
     it "returns from header" do
-      expect(filing.period_of_report).to eq("20240928")
+      expect(filing.period_of_report).to eq("2024-09-28")
     end
   end
 

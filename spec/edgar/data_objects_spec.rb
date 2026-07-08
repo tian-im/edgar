@@ -304,7 +304,7 @@ RSpec.describe Edgar::DataObjects do
     it "returns report_date" do
       sgml = "<SEC-HEADER>\nCONFORMED PERIOD OF REPORT: 20240930\n</SEC-HEADER>"
       stub_request(:get, obj.filing.text_url).to_return(status: 200, body: sgml)
-      expect(obj.report_date).to eq("20240930")
+      expect(obj.report_date).to eq("2024-09-30")
     end
 
     it "returns filing_manager" do
@@ -361,7 +361,7 @@ RSpec.describe Edgar::DataObjects do
     it "returns report_date" do
       sgml = "<SEC-HEADER>\nCONFORMED PERIOD OF REPORT: 20240930\n</SEC-HEADER>"
       stub_request(:get, obj.filing.text_url).to_return(status: 200, body: sgml)
-      expect(obj.report_date).to eq("20240930")
+      expect(obj.report_date).to eq("2024-09-30")
     end
 
     it "returns fund_name" do
@@ -548,7 +548,7 @@ RSpec.describe Edgar::DataObjects do
     it "returns report_date" do
       sgml = "<SEC-HEADER>\nCONFORMED PERIOD OF REPORT: 20240930\n</SEC-HEADER>"
       stub_request(:get, obj.filing.text_url).to_return(status: 200, body: sgml)
-      expect(obj.report_date).to eq("20240930")
+      expect(obj.report_date).to eq("2024-09-30")
     end
 
     it "returns fund_name" do
@@ -568,7 +568,7 @@ RSpec.describe Edgar::DataObjects do
     it "returns report_date" do
       sgml = "<SEC-HEADER>\nCONFORMED PERIOD OF REPORT: 20240930\n</SEC-HEADER>"
       stub_request(:get, obj.filing.text_url).to_return(status: 200, body: sgml)
-      expect(obj.report_date).to eq("20240930")
+      expect(obj.report_date).to eq("2024-09-30")
     end
 
     it "returns fund_name" do
@@ -588,7 +588,7 @@ RSpec.describe Edgar::DataObjects do
     it "returns report_date" do
       sgml = "<SEC-HEADER>\nCONFORMED PERIOD OF REPORT: 20240930\n</SEC-HEADER>"
       stub_request(:get, obj.filing.text_url).to_return(status: 200, body: sgml)
-      expect(obj.report_date).to eq("20240930")
+      expect(obj.report_date).to eq("2024-09-30")
     end
 
     it "returns fund_name" do
@@ -637,6 +637,79 @@ RSpec.describe Edgar::DataObjects do
       sgml = "<SEC-HEADER>\nFILER:\n\tCOMPANY DATA:\n\t\tCOMPANY CONFORMED NAME: Muni Advisor Inc\n</SEC-HEADER>"
       stub_request(:get, obj.filing.text_url).to_return(status: 200, body: sgml)
       expect(obj.firm_name).to eq("Muni Advisor Inc")
+    end
+  end
+
+  describe Edgar::DataObjects::TenD do
+    subject(:obj) { described_class.new(build_filing(form: "10-D")) }
+
+    let(:sgml) { "<SEC-HEADER>\n</SEC-HEADER>\n<DOCUMENT>\n<TYPE>EX-102\n</DOCUMENT>" }
+
+    before do
+      stub_request(:get, obj.filing.text_url).to_return(status: 200, body: sgml)
+    end
+
+    it "formats to_s" do
+      expect(obj.to_s).to match(/TenD/)
+    end
+
+    it "returns items from sections" do
+      expect(obj.items).to be_a(Hash)
+    end
+
+    it "returns distribution_data" do
+      stub_request(:get, obj.filing.homepage_url)
+        .to_return(status: 200, body: "<html><body><table class='tableFile'>" \
+                                      "<tr><td>1</td><td>Description</td><td><a href='/link'>doc.xml</a></td><td>EX-102</td><td>1000</td></tr>" \
+                                      "</table></body></html>")
+      result = obj.distribution_data
+      expect(result).to be_an(Array)
+    end
+  end
+
+  describe Edgar::DataObjects::XmlFiling do
+    subject(:obj) { described_class.new(build_filing(form: "X-17A-5")) }
+
+    it "formats to_s" do
+      expect(obj.to_s).to match(/XmlFiling/)
+    end
+
+    it "returns xml_data from filing's xml" do
+      stub_request(:get, obj.filing.text_url).to_return(status: 200, body: "filing text")
+      stub_request(:get, obj.filing.homepage_url)
+        .to_return(status: 200, body: "<html></html>")
+      expect(obj.xml_data).to be_a(String)
+    end
+
+    it "parsed_xml returns nil when xml_data empty" do
+      allow(obj.filing).to receive(:xml).and_return("")
+      expect(obj.parsed_xml).to be_nil
+    end
+
+    it "parsed_xml returns Nokogiri document" do
+      allow(obj.filing).to receive(:xml).and_return("<root><item>data</item></root>")
+      doc = obj.parsed_xml
+      expect(doc).to be_a(Nokogiri::XML::Document)
+      expect(doc.at_xpath("//item").text).to eq("data")
+    end
+
+    it "parsed_xml rescues errors and returns nil" do
+      allow(obj.filing).to receive(:xml).and_raise(StandardError.new("boom"))
+      expect(obj.parsed_xml).to be_nil
+    end
+  end
+
+  describe Edgar::DataObjects::AtsCessation do
+    subject(:obj) { described_class.new(build_filing(form: "ATS-N-C")) }
+
+    it "formats to_s" do
+      expect(obj.to_s).to match(/AtsCessation/)
+    end
+
+    it "returns ats_name" do
+      sgml = "<SEC-HEADER>\nFILER:\n\tCOMPANY DATA:\n\t\tCOMPANY CONFORMED NAME: ATS Platform\n</SEC-HEADER>"
+      stub_request(:get, obj.filing.text_url).to_return(status: 200, body: sgml)
+      expect(obj.ats_name).to eq("ATS Platform")
     end
   end
 
@@ -735,6 +808,67 @@ RSpec.describe Edgar::DataObjects do
     it "maps S-3ASR/A to RegistrationS3" do
       obj = described_class.for(build_filing(form: "S-3ASR/A"))
       expect(obj).to be_a(Edgar::DataObjects::RegistrationS3)
+    end
+
+    # New form type mappings
+    it "maps 10-D to TenD" do
+      obj = described_class.for(build_filing(form: "10-D"))
+      expect(obj).to be_a(Edgar::DataObjects::TenD)
+    end
+
+    it "maps X-17A-5 to XmlFiling" do
+      obj = described_class.for(build_filing(form: "X-17A-5"))
+      expect(obj).to be_a(Edgar::DataObjects::XmlFiling)
+    end
+
+    it "maps TA-1 to XmlFiling" do
+      obj = described_class.for(build_filing(form: "TA-1"))
+      expect(obj).to be_a(Edgar::DataObjects::XmlFiling)
+    end
+
+    it "maps TA-2 to XmlFiling" do
+      obj = described_class.for(build_filing(form: "TA-2"))
+      expect(obj).to be_a(Edgar::DataObjects::XmlFiling)
+    end
+
+    it "maps TA-W to XmlFiling" do
+      obj = described_class.for(build_filing(form: "TA-W"))
+      expect(obj).to be_a(Edgar::DataObjects::XmlFiling)
+    end
+
+    it "maps MA to XmlFiling" do
+      obj = described_class.for(build_filing(form: "MA"))
+      expect(obj).to be_a(Edgar::DataObjects::XmlFiling)
+    end
+
+    it "maps MA-W to XmlFiling" do
+      obj = described_class.for(build_filing(form: "MA-W"))
+      expect(obj).to be_a(Edgar::DataObjects::XmlFiling)
+    end
+
+    it "maps CFPORTAL to XmlFiling" do
+      obj = described_class.for(build_filing(form: "CFPORTAL"))
+      expect(obj).to be_a(Edgar::DataObjects::XmlFiling)
+    end
+
+    it "maps SBSE to XmlFiling" do
+      obj = described_class.for(build_filing(form: "SBSE"))
+      expect(obj).to be_a(Edgar::DataObjects::XmlFiling)
+    end
+
+    it "maps SBSE-A to XmlFiling" do
+      obj = described_class.for(build_filing(form: "SBSE-A"))
+      expect(obj).to be_a(Edgar::DataObjects::XmlFiling)
+    end
+
+    it "maps SBSE-W to XmlFiling" do
+      obj = described_class.for(build_filing(form: "SBSE-W"))
+      expect(obj).to be_a(Edgar::DataObjects::XmlFiling)
+    end
+
+    it "maps ATS-N-C to AtsCessation" do
+      obj = described_class.for(build_filing(form: "ATS-N-C"))
+      expect(obj).to be_a(Edgar::DataObjects::AtsCessation)
     end
   end
 end
