@@ -7,5 +7,14 @@
     "plan": {
       "prompt": "{file:./.opencode/prompts/ruby-engineer.md}"
     }
+  },
+  "permission": {
+    "*": "ask",
+    "bash": {
+      "bundle *": "allow",
+      "pip *": "allow",
+      "python3 *": "allow",
+      "ruby *": "allow"
+    }
   }
 }
