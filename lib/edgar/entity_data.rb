@@ -128,7 +128,10 @@ module Edgar
     def fetch_filings_page(filename)
       url = Config.submissions_file_url(@cik, filename)
       data = Edgar.http_client.download_json(url)
-      data.dig("filings", "recent")
+      # Paginated submission pages have the filing arrays at the top level
+      # (not wrapped under "filings.recent" like the main page).
+      page = data.dig("filings", "recent")
+      page || data
     rescue StandardError => e
       warn "Failed to fetch submissions page #{filename}: #{e.message}"
       nil
