@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 RSpec.describe Edgar::FilingHomepage do
   subject(:homepage) { described_class.new(url, soup) }
 
@@ -104,6 +106,21 @@ RSpec.describe Edgar::FilingHomepage do
     it "returns EX-101.INS document" do
       doc = homepage.xbrl_document
       expect(doc.document_type).to eq("EX-101.INS")
+    end
+
+    it "falls back to _htm.xml when no EX-101.INS" do
+      no_ins_html = <<~HTML
+        <html><body>
+        <table class="tableFile">
+          <tr><td class="header">Seq</td><td>Description</td><td>Document</td><td>Type</td></tr>
+          <tr><td>10</td><td>Data</td><td><a href="/data/123/foo_htm.xml">foo_htm.xml</a></td><td>XML</td></tr>
+        </table>
+        </body></html>
+      HTML
+      hp = described_class.new("", Nokogiri::HTML(no_ins_html))
+      doc = hp.xbrl_document
+      expect(doc).to be_a(Edgar::Attachment)
+      expect(doc.document).to end_with("_htm.xml")
     end
   end
 

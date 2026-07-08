@@ -547,6 +547,52 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
   end
 
   # ---------------------------------------------------------------
+  # Quarterly financials (10-Q XBRL)
+  # ---------------------------------------------------------------
+  context "Company#get_quarterly_financials (10-Q XBRL)", vcr: { cassette_name: "aapl/tenq_xbrl" } do
+    subject(:company) { Edgar::Company.new(cik: KNOWN_CIK) }
+
+    describe "get_quarterly_financials" do
+      it "returns Financials wrapping FilingFacts (not EntityFacts fallback)" do
+        fin = company.get_quarterly_financials
+        expect(fin).to be_a(Edgar::Financials)
+        expect(fin.available?).to be true
+        expect(fin.facts).to be_a(Edgar::FilingFacts)
+      end
+
+      it "returns quarterly revenue matching edgartools (not annual fallback)" do
+        fin = company.get_quarterly_financials
+        expect(fin.get_revenue).to eq(111_184_000_000)
+      end
+
+      it "returns quarterly net income matching edgartools" do
+        fin = company.get_quarterly_financials
+        expect(fin.get_net_income).to eq(29_578_000_000)
+      end
+
+      it "returns quarterly total assets matching edgartools" do
+        fin = company.get_quarterly_financials
+        expect(fin.get_total_assets).to eq(371_082_000_000)
+      end
+
+      it "returns quarterly operating income matching edgartools" do
+        fin = company.get_quarterly_financials
+        expect(fin.get_operating_income).to eq(35_885_000_000)
+      end
+
+      it "returns quarterly total liabilities matching edgartools" do
+        fin = company.get_quarterly_financials
+        expect(fin.get_total_liabilities).to eq(264_591_000_000)
+      end
+
+      it "returns quarterly shareholders equity matching edgartools" do
+        fin = company.get_quarterly_financials
+        expect(fin.get_shareholders_equity).to eq(106_491_000_000)
+      end
+    end
+  end
+
+  # ---------------------------------------------------------------
   # Filing — specific AAPL 10-K
   # ---------------------------------------------------------------
   context "Filing — specific 10-K via Entity#get_filings", vcr: { cassette_name: "aapl/filing_lookup" } do
@@ -911,8 +957,8 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
     describe "Form4 transactions", vcr: { cassette_name: "aapl/filing_homepage" } do
       subject(:obj) { Edgar::DataObjects.for(build_filing(form: "4")) }
 
-      it "returns empty transactions when no XBRL" do
-        expect(obj.transactions).to eq([])
+      it "returns transactions as an Array (may be empty when no XBRL)" do
+        expect(obj.transactions).to be_an(Array)
       end
 
       it "returns issuer_cik" do

@@ -21,12 +21,15 @@ module Edgar
           start_el = period&.at_css("startDate")
           end_el = period&.at_css("endDate")
           instant_el = period&.at_css("instant")
+          # Detect segment dimensions (product/service, geographic, etc.)
+          segment = entity&.at_css("segment")
           {
             id: id,
             entity: entity&.text&.strip,
             start_date: start_el&.text&.strip,
             end_date: end_el&.text&.strip,
-            instant: instant_el&.text&.strip
+            instant: instant_el&.text&.strip,
+            segmented: !segment.nil?
           }
         end
       end

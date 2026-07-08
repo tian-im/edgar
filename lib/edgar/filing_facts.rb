@@ -247,6 +247,11 @@ module Edgar
 
         next unless period_matches_form?(ctx)
 
+        # Skip segmented (dimension-level) facts — prefer entity-level
+        # (no segment dimensions) to avoid picking product/geographic
+        # segment values over total-entity values.
+        next if ctx[:segmented]
+
         end_date = ctx[:end_date] || ctx[:instant]
         start_date = ctx[:start_date]
 
