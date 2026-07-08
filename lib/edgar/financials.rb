@@ -204,7 +204,7 @@ module Edgar
       end
     end
 
-    # rubocop:disable Naming/AccessorMethodName
+    # rubocop:disable Naming/AccessorMethodName, Metrics/MethodLength
     def get_currency_symbol
       # Map ISO 4217 currency codes to symbols (matches Python edgartools)
       currency_symbols = {
@@ -234,19 +234,34 @@ module Edgar
         "ILS" => "\u20AA"
       }.freeze
 
-      # Try to find the currency from us-gaap units
+      # Try to find the currency from us-gaap units.
+      # EntityFacts returns Hash-format concepts with a "units" sub-hash.
+      # FilingFacts returns Array-format concepts with a "unit" string key.
       @facts.us_gaap.each_value do |concept|
-        units = concept["units"]
-        next unless units
+        if concept.is_a?(Array)
+          # FilingFacts format: each element is a fact hash with "unit" key
+          concept.each do |v|
+            unit = v["unit"]
+            next unless unit.is_a?(String)
 
-        units.each_key do |unit|
-          sym = currency_symbols[unit]
-          return sym if sym
-          return unit if unit.is_a?(String) && unit.length <= 3 && unit == unit.upcase
+            sym = currency_symbols[unit]
+            return sym if sym
+            return unit if unit.length <= 3 && unit == unit.upcase
+          end
+        else
+          # EntityFacts format: concept hash with "units" sub-hash
+          units = concept["units"]
+          next unless units
+
+          units.each_key do |unit|
+            sym = currency_symbols[unit]
+            return sym if sym
+            return unit if unit.is_a?(String) && unit.length <= 3 && unit == unit.upcase
+          end
         end
       end
 
-      # For FilingFacts, try the facts_map
+      # Fallback: try facts_map when us_gaap is empty (e.g. custom facts objects)
       if @facts.respond_to?(:facts_map)
         @facts.facts_map.each_value do |values|
           next unless values.any?
@@ -310,7 +325,7 @@ module Edgar
 
       metrics
     end
-    # rubocop:enable Naming/AccessorMethodName
+    # rubocop:enable Naming/AccessorMethodName, Metrics/MethodLength
 
     class << self
       def extract(filing)

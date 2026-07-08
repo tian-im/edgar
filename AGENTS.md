@@ -58,6 +58,7 @@ Edgar.Company("AAPL")
 - **Financials accessors**: Methods that exist in Python Financials but not Python EntityFacts (`get_operating_cash_flow`, `get_free_cash_flow`, `get_current_assets`, `get_current_liabilities`, `get_capital_expenditures`, `get_shares_outstanding_basic/diluted`, `get_currency_symbol`, `get_financial_metrics`, `get_earnings_per_share`) are implemented in Ruby's `Financials` using `@facts.concept_values` and `@facts._select_value`, since Ruby lacks XBRL statement rendering.
 - **XBRL values**: `FilingFacts#build_facts_map` uses `to_f` (not `to_i`) to preserve decimal facts like EPS.
 - **XBRL `financial_concepts`**: Searches all namespaces containing `us-gaap` or `dei`, not just the first one discovered.
+- **`us_gaap` structural difference**: `EntityFacts#us_gaap` returns `Hash<String, Hash>` (concept → `{"units" => {"USD" => [...]}}`). `FilingFacts#us_gaap` returns `Hash<String, Array>` (concept → `[{"val" => ..., "unit" => "USD"}]`). Code that iterates `us_gaap` values must handle both formats — check `is_a?(Array)` for FilingFacts (use `v["unit"]` per-fact) vs expecting `concept["units"]` for EntityFacts. `Financials#get_currency_symbol` was fixed to handle this; it no longer crashes when `@facts` is a `FilingFacts`.
 
 ## SEC Constraints
 

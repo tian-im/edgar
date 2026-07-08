@@ -227,6 +227,25 @@ RSpec.describe Edgar::Financials do
       expect(fin.get_currency_symbol).to eq("$")
     end
 
+    it "returns USD symbol from FilingFacts-formatted us_gaap (Array branch)" do
+      # Simulate FilingFacts#us_gaap format: Hash<String, Array> with "unit" key
+      fake = Struct.new(:us_gaap).new({ "Revenues" => [{ "unit" => "USD", "val" => 100 }] })
+      def fake.respond_to?(method, *args)
+        [:us_gaap].include?(method) || super
+      end
+      fin = described_class.new(facts: fake)
+      expect(fin.get_currency_symbol).to eq("$")
+    end
+
+    it "returns raw unit for unknown currency code from FilingFacts-formatted us_gaap" do
+      fake = Struct.new(:us_gaap).new({ "Revenues" => [{ "unit" => "XXX", "val" => 100 }] })
+      def fake.respond_to?(method, *args)
+        [:us_gaap].include?(method) || super
+      end
+      fin = described_class.new(facts: fake)
+      expect(fin.get_currency_symbol).to eq("XXX")
+    end
+
     it "follows facts_map fallback when us_gaap has no match" do
       # Use a Struct with both us_gaap and facts_map methods
       fake = Struct.new(:us_gaap, :facts_map).new({}, { "Revenues" => [{ "unit" => "USD", "val" => 100 }] })
