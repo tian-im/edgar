@@ -22,22 +22,22 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
       end
     end
 
-    describe "Edgar.Company lookup by ticker", vcr: { cassette_name: "aapl/ticker_lookup" } do
+    describe "Edgar.company lookup by ticker", vcr: { cassette_name: "aapl/ticker_lookup" } do
       it "resolves AAPL to the correct Company" do
-        c = Edgar.Company("AAPL")
+        c = Edgar.company("AAPL")
         expect(c).to be_a(Edgar::Company)
         expect(c.cik).to eq(KNOWN_CIK)
         expect(c.ticker).to eq("AAPL")
       end
 
       it "supports lookup by CIK integer" do
-        c = Edgar.Company(KNOWN_CIK)
+        c = Edgar.company(KNOWN_CIK)
         expect(c).to be_a(Edgar::Company)
         expect(c.cik).to eq(KNOWN_CIK)
       end
 
       it "supports lookup by CIK string" do
-        c = Edgar.Company("320193")
+        c = Edgar.company("320193")
         expect(c).to be_a(Edgar::Company)
         expect(c.cik).to eq(KNOWN_CIK)
       end
@@ -329,12 +329,12 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
         expect(vals.length).to eq(3)
       end
 
-      it "get_financial_metrics on Company#financials returns hash with all expected keys" do
+      it "financial_metrics on Company#financials returns hash with all expected keys" do
         comp = Edgar::Company.new(cik: 320_193)
         fin = comp.financials
-        metrics = fin.get_financial_metrics
+        metrics = fin.financial_metrics
         expect(metrics).to be_a(Hash)
-        # Verify all keys matching edgartools get_financial_metrics
+        # Verify all keys matching edgartools financial_metrics
         expect(metrics[:revenue]).to eq(416_161_000_000)
         expect(metrics[:net_income]).to eq(112_010_000_000)
         expect(metrics[:operating_income]).to eq(133_050_000_000)
@@ -418,8 +418,8 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
           .to eq(112_010_000_000)
       end
 
-      it "Company#financials get_currency_symbol matches edgartools" do
-        expect(Edgar::Company.new(cik: KNOWN_CIK).financials.get_currency_symbol)
+      it "Company#financials currency_symbol matches edgartools" do
+        expect(Edgar::Company.new(cik: KNOWN_CIK).financials.currency_symbol)
           .to eq("$")
       end
 
@@ -507,27 +507,27 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
       end
     end
 
-    describe "Company#is_operating_company" do
+    describe "Company#operating_company?" do
       it "returns true" do
-        expect(company.is_operating_company).to be true
+        expect(company.operating_company?).to be true
       end
     end
 
-    describe "Company#is_fund" do
+    describe "Company#fund?" do
       it "returns false" do
-        expect(company.is_fund).to be false
+        expect(company.fund?).to be false
       end
     end
 
-    describe "Company#is_financial_institution" do
+    describe "Company#financial_institution?" do
       it "returns false for Apple" do
-        expect(company.is_financial_institution).to be false
+        expect(company.financial_institution?).to be false
       end
     end
 
-    describe "Company#is_foreign" do
+    describe "Company#foreign?" do
       it "returns false for US company" do
-        expect(company.is_foreign).to be false
+        expect(company.foreign?).to be false
       end
     end
 
@@ -549,44 +549,44 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
   # ---------------------------------------------------------------
   # Quarterly financials (10-Q XBRL)
   # ---------------------------------------------------------------
-  context "Company#get_quarterly_financials (10-Q XBRL)", vcr: { cassette_name: "aapl/tenq_xbrl" } do
+  context "Company#quarterly_financials (10-Q XBRL)", vcr: { cassette_name: "aapl/tenq_xbrl" } do
     subject(:company) { Edgar::Company.new(cik: KNOWN_CIK) }
 
-    describe "get_quarterly_financials" do
+    describe "quarterly_financials" do
       it "returns Financials wrapping FilingFacts (not EntityFacts fallback)" do
-        fin = company.get_quarterly_financials
+        fin = company.quarterly_financials
         expect(fin).to be_a(Edgar::Financials)
         expect(fin.available?).to be true
         expect(fin.facts).to be_a(Edgar::FilingFacts)
       end
 
       it "returns quarterly revenue matching edgartools (not annual fallback)" do
-        fin = company.get_quarterly_financials
+        fin = company.quarterly_financials
         expect(fin.get_revenue).to eq(111_184_000_000)
       end
 
       it "returns quarterly net income matching edgartools" do
-        fin = company.get_quarterly_financials
+        fin = company.quarterly_financials
         expect(fin.get_net_income).to eq(29_578_000_000)
       end
 
       it "returns quarterly total assets matching edgartools" do
-        fin = company.get_quarterly_financials
+        fin = company.quarterly_financials
         expect(fin.get_total_assets).to eq(371_082_000_000)
       end
 
       it "returns quarterly operating income matching edgartools" do
-        fin = company.get_quarterly_financials
+        fin = company.quarterly_financials
         expect(fin.get_operating_income).to eq(35_885_000_000)
       end
 
       it "returns quarterly total liabilities matching edgartools" do
-        fin = company.get_quarterly_financials
+        fin = company.quarterly_financials
         expect(fin.get_total_liabilities).to eq(264_591_000_000)
       end
 
       it "returns quarterly shareholders equity matching edgartools" do
-        fin = company.get_quarterly_financials
+        fin = company.quarterly_financials
         expect(fin.get_shareholders_equity).to eq(106_491_000_000)
       end
     end
@@ -1031,9 +1031,10 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
     end
 
     describe "Filings#filter" do
-      it "filters by form" do
+      it "filters by form, including amendments by default" do
         filtered = all_filings.filter(form: "10-K")
-        filtered.each { |f| expect(f.form).to eq("10-K") }
+        expect(filtered.length).to be >= 1
+        filtered.each { |f| expect(f.form).to match(%r{\A10-K(/A)?\z}) }
       end
 
       it "filters by CIK" do
@@ -1048,10 +1049,10 @@ RSpec.describe "Apple Inc. (AAPL) — Full API Integration" do
         filtered.each { |f| expect(f.filing_date).to eq(date) }
       end
 
-      it "filters by array of forms" do
+      it "filters by array of forms, including amendments by default" do
         filtered = all_filings.filter(form: %w[10-K 10-Q])
         expect(filtered.length).to be >= 2
-        filtered.each { |f| expect(%w[10-K 10-Q]).to include(f.form) }
+        filtered.each { |f| expect(f.form).to match(%r{\A(10-K|10-Q)(/A)?\z}) }
       end
 
       it "excludes amendments when amendments: false" do

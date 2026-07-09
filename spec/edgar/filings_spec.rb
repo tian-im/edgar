@@ -101,13 +101,26 @@ RSpec.describe Edgar::Filings do
   end
 
   describe "#filter" do
-    it "filters by single form" do
+    it "filters by single form, including amendments by default" do
       result = filings.filter(form: "10-Q")
-      expect(result.length).to eq(1)
+      # Matches both 10-Q and 10-Q/A (matching Python default behavior)
+      expect(result.length).to eq(2)
     end
 
-    it "filters by multi-form array" do
+    it "filters by single form, excluding amendments" do
+      result = filings.filter(form: "10-Q", amendments: false)
+      expect(result.length).to eq(1)
+      expect(result.first.form).to eq("10-Q")
+    end
+
+    it "filters by multi-form array, including amendments" do
       result = filings.filter(form: %w[10-K 10-Q])
+      # 10-K matches 10-K (1), 10-Q matches 10-Q + 10-Q/A (2) = 3 total
+      expect(result.length).to eq(3)
+    end
+
+    it "filters by multi-form array, excluding amendments" do
+      result = filings.filter(form: %w[10-K 10-Q], amendments: false)
       expect(result.length).to eq(2)
     end
 

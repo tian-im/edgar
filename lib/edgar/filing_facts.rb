@@ -4,7 +4,6 @@ module Edgar
   # Financial facts extracted from a filing's XBRL instance document,
   # providing the same duck-typed interface as EntityFacts but scoped
   # to the periods relevant to the filing (annual for 10-K, quarterly for 10-Q).
-  # rubocop:disable Metrics/ClassLength
   class FilingFacts
     attr_reader :form_type, :contexts, :facts_map
 
@@ -310,5 +309,4 @@ module Edgar
       measure&.sub("iso4217:", "")
     end
   end
-  # rubocop:enable Metrics/ClassLength
 end

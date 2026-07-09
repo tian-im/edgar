@@ -3,7 +3,6 @@
 module Edgar
   # Wraps EntityFacts/FilingFacts with statement rendering and convenience
   # accessors matching Python edgartools' Financials API.
-  # rubocop:disable Metrics/ClassLength
   class Financials
     # Map ISO 4217 currency codes to symbols (matches Python edgartools)
     CURRENCY_SYMBOLS = {
@@ -232,8 +231,7 @@ module Edgar
       end
     end
 
-    # rubocop:disable Naming/AccessorMethodName
-    def get_currency_symbol
+    def currency_symbol
       # Try to find the currency from us-gaap units.
       # EntityFacts returns Hash-format concepts with a "units" sub-hash.
       # FilingFacts returns Array-format concepts with a "unit" string key.
@@ -272,7 +270,7 @@ module Edgar
       "$"
     end
 
-    def get_financial_metrics
+    def financial_metrics
       revenue = get_revenue
       net_income = get_net_income
       operating_income = get_operating_income
@@ -316,7 +314,6 @@ module Edgar
 
       metrics
     end
-    # rubocop:enable Naming/AccessorMethodName
 
     class << self
       def extract(filing)
@@ -361,5 +358,4 @@ module Edgar
       concept ? concept["label"] : concept_name
     end
   end
-  # rubocop:enable Metrics/ClassLength
 end

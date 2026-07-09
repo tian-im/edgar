@@ -79,16 +79,7 @@ module Edgar
       find_latest_filing_by_form("10-Q")
     end
 
-    # rubocop:disable Naming/AccessorMethodName
-    def get_ticker
-      tickers.first
-    end
-
-    def get_exchanges
-      exchanges
-    end
-
-    def get_financials
+    def annual_financials
       filing = latest_tenk
       return Financials.extract(filing) if filing
 
@@ -99,7 +90,7 @@ module Edgar
       nil
     end
 
-    def get_quarterly_financials
+    def quarterly_financials
       filing = latest_tenq
       return Financials.extract(filing) if filing
 
@@ -108,7 +99,6 @@ module Edgar
 
       nil
     end
-    # rubocop:enable Naming/AccessorMethodName
 
     def business_category
       sic_str = sic.to_s
@@ -123,23 +113,21 @@ module Edgar
       "Operating Company"
     end
 
-    # rubocop:disable Naming/PredicatePrefix, Naming/PredicateMethod
-    def is_fund
+    def fund?
       ["ETF", "Mutual Fund", "Closed-End Fund"].include?(business_category)
     end
 
-    def is_operating_company
+    def operating_company?
       business_category == "Operating Company"
     end
 
-    def is_financial_institution
+    def financial_institution?
       ["Bank", "Insurance Company", "Investment Manager", "BDC"].include?(business_category)
     end
 
-    def is_foreign
+    def foreign?
       %w[Foreign Canadian].include?(filer_type)
     end
-    # rubocop:enable Naming/PredicatePrefix, Naming/PredicateMethod
 
     def filer_type
       return "Domestic" if state_of_incorporation == "CA"
@@ -153,11 +141,8 @@ module Edgar
       "#<Company #{ticker_str} (#{@cik})>"
     end
 
-    TICKER_CACHE = {} # rubocop:disable Style/MutableConstant
-    COMPANY_DATA_CACHE = [] # rubocop:disable Style/MutableConstant
-
     def self.lookup_cik(ticker)
-      return TICKER_CACHE[ticker.upcase] if TICKER_CACHE.key?(ticker.upcase)
+      return @ticker_cache[ticker.upcase] if @ticker_cache&.key?(ticker.upcase)
 
       data = load_company_data
       mapping = {}
@@ -168,7 +153,7 @@ module Edgar
       end
 
       cik = mapping[ticker.upcase]
-      TICKER_CACHE[ticker.upcase] = cik if cik
+      (@ticker_cache ||= {})[ticker.upcase] = cik if cik
       cik
     end
 
@@ -187,24 +172,25 @@ module Edgar
     end
 
     def self.load_company_data
-      return COMPANY_DATA_CACHE unless COMPANY_DATA_CACHE.empty?
+      return @company_data_cache if @company_data_cache
 
+      @company_data_cache = []
       url = Config.tickers_url
       raw = Edgar.http_client.download_json(url)
 
       raw.each_value do |entry|
-        COMPANY_DATA_CACHE << {
+        @company_data_cache << {
           cik: entry["cik_str"].to_i,
           ticker: entry["ticker"],
           title: entry["title"]
         }
       end
 
-      COMPANY_DATA_CACHE
+      @company_data_cache
     end
 
     def self.clear_search_cache!
-      COMPANY_DATA_CACHE.clear
+      @company_data_cache = nil
     end
 
     private_class_method :load_company_data

@@ -136,23 +136,7 @@ RSpec.describe Edgar::Company do
     end
   end
 
-  describe "#get_ticker" do
-    it "returns primary ticker" do
-      stub_tickers
-      company = described_class.new(ticker: "AAPL")
-      expect(company.get_ticker).to eq("AAPL")
-    end
-  end
-
-  describe "#get_exchanges" do
-    it "returns exchanges" do
-      stub_tickers
-      company = described_class.new(ticker: "AAPL")
-      expect(company.get_exchanges).to eq(["Nasdaq"])
-    end
-  end
-
-  describe "#get_financials" do
+  describe "#annual_financials" do
     it "returns Financials via latest_tenk" do
       stub_tickers
       company = described_class.new(ticker: "AAPL")
@@ -161,12 +145,12 @@ RSpec.describe Edgar::Company do
       allow(company).to receive(:latest_tenk).and_return(filing)
       stub_sec_json(Edgar::Config.company_facts_url(320_193),
                     { "facts" => { "us-gaap" => {} } })
-      result = company.get_financials
+      result = company.annual_financials
       expect(result).to be_a(Edgar::Financials).or be_nil
     end
   end
 
-  describe "#get_quarterly_financials" do
+  describe "#quarterly_financials" do
     it "returns Financials via latest_tenq" do
       stub_tickers
       company = described_class.new(ticker: "AAPL")
@@ -175,7 +159,7 @@ RSpec.describe Edgar::Company do
       allow(company).to receive(:latest_tenq).and_return(filing)
       stub_sec_json(Edgar::Config.company_facts_url(320_193),
                     { "facts" => { "us-gaap" => {} } })
-      result = company.get_quarterly_financials
+      result = company.quarterly_financials
       expect(result).to be_a(Edgar::Financials).or be_nil
     end
   end
@@ -188,35 +172,35 @@ RSpec.describe Edgar::Company do
     end
   end
 
-  describe "#is_fund" do
+  describe "#fund?" do
     it "returns false for operating company" do
       stub_submissions
       company = described_class.new(cik: 320_193)
-      expect(company.is_fund).to be false
+      expect(company.fund?).to be false
     end
   end
 
-  describe "#is_operating_company" do
+  describe "#operating_company?" do
     it "returns true for operating company" do
       stub_submissions
       company = described_class.new(cik: 320_193)
-      expect(company.is_operating_company).to be true
+      expect(company.operating_company?).to be true
     end
   end
 
-  describe "#is_financial_institution" do
+  describe "#financial_institution?" do
     it "returns false for Apple" do
       stub_submissions
       company = described_class.new(cik: 320_193)
-      expect(company.is_financial_institution).to be false
+      expect(company.financial_institution?).to be false
     end
   end
 
-  describe "#is_foreign" do
+  describe "#foreign?" do
     it "returns false for US company" do
       stub_submissions
       company = described_class.new(cik: 320_193)
-      expect(company.is_foreign).to be false
+      expect(company.foreign?).to be false
     end
   end
 
@@ -307,7 +291,7 @@ RSpec.describe Edgar::Company do
     end
   end
 
-  describe "#get_financials with fallbacks" do
+  describe "#annual_financials with fallbacks" do
     it "falls back to 20-F when no 10-K" do
       stub_submissions
       company = described_class.new(cik: 320_193)
@@ -316,7 +300,7 @@ RSpec.describe Edgar::Company do
       allow(company).to receive(:latest_tenk).and_return(nil)
       allow(company).to receive(:find_latest_filing_by_form).with("20-F").and_return(filing)
       stub_sec_json(Edgar::Config.company_facts_url(320_193), { "facts" => { "us-gaap" => {} } })
-      result = company.get_financials
+      result = company.annual_financials
       expect(result).to be_a(Edgar::Financials)
     end
 
@@ -325,11 +309,11 @@ RSpec.describe Edgar::Company do
       company = described_class.new(cik: 320_193)
       allow(company).to receive(:latest_tenk).and_return(nil)
       allow(company).to receive(:find_latest_filing_by_form).and_return(nil)
-      expect(company.get_financials).to be_nil
+      expect(company.annual_financials).to be_nil
     end
   end
 
-  describe "#get_quarterly_financials with fallbacks" do
+  describe "#quarterly_financials with fallbacks" do
     it "falls back to 6-K when no 10-Q" do
       stub_submissions
       company = described_class.new(cik: 320_193)
@@ -338,7 +322,7 @@ RSpec.describe Edgar::Company do
       allow(company).to receive(:latest_tenq).and_return(nil)
       allow(company).to receive(:find_latest_filing_by_form).with("6-K").and_return(filing)
       stub_sec_json(Edgar::Config.company_facts_url(320_193), { "facts" => { "us-gaap" => {} } })
-      result = company.get_quarterly_financials
+      result = company.quarterly_financials
       expect(result).to be_a(Edgar::Financials)
     end
 
@@ -347,7 +331,7 @@ RSpec.describe Edgar::Company do
       company = described_class.new(cik: 320_193)
       allow(company).to receive(:latest_tenq).and_return(nil)
       allow(company).to receive(:find_latest_filing_by_form).and_return(nil)
-      expect(company.get_quarterly_financials).to be_nil
+      expect(company.quarterly_financials).to be_nil
     end
   end
 

@@ -184,7 +184,13 @@ module Edgar
     def matches_filters?(filing, form: nil, cik: nil, ticker: nil, company_name: nil,
                          exchange: nil, filing_date: nil,
                          date_start: nil, date_end: nil, amendments: nil)
-      return false if form && !Array(form).include?(filing.form)
+      if form
+        form_list = Array(form)
+        # Match Python edgartools default behavior: include amendment (/A) variants
+        # unless amendments are explicitly excluded.
+        form_list = form_list.flat_map { |f| [f, "#{f}/A"] }.uniq unless amendments == false
+        return false unless form_list.include?(filing.form)
+      end
       return false if cik && filing.cik != cik.to_i
       return false if ticker && !filing.company&.downcase&.include?(ticker.downcase)
       return false if company_name && !filing.company&.downcase&.include?(company_name.downcase)

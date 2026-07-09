@@ -17,6 +17,13 @@ Metrics/MethodLength:
 
 Metrics/ClassLength:
   Max: 200
+  Exclude:
+    - "lib/edgar/entity_facts.rb"
+    - "lib/edgar/financials.rb"
+    - "lib/edgar/filing_facts.rb"
+
+Metrics/ModuleLength:
+  Max: 200
 
 Layout/LineLength:
   Max: 120

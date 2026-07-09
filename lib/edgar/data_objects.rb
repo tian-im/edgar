@@ -2,7 +2,6 @@
 
 module Edgar
   # Form-type dispatching: maps filing forms to specialized data objects.
-  # rubocop:disable Metrics/ModuleLength
   module DataObjects
     # Base class for form-specific data wrappers.
     class Base
@@ -519,5 +518,4 @@ module Edgar
       klass.new(filing)
     end
   end
-  # rubocop:enable Metrics/ModuleLength
 end

@@ -9,7 +9,8 @@ require "date"
 loader = Zeitwerk::Loader.for_gem
 loader.inflector.inflect(
   "http_client" => "HTTPClient",
-  "xbrl" => "XBRL"
+  "xbrl" => "XBRL",
+  "ttm_calculator" => "TTMCalculator"
 )
 loader.setup
 
@@ -26,35 +27,27 @@ module Edgar
       yield(self)
     end
 
-    # rubocop:disable Naming/MethodName
-    def Company(identifier)
+    def company(identifier)
       if identifier.is_a?(Integer) || identifier.to_s.match?(/^\d+$/)
         Company.new(cik: identifier.to_i)
       else
         Company.new(ticker: identifier.to_s)
       end
     end
-    # rubocop:enable Naming/MethodName
 
-    # rubocop:disable Naming/AccessorMethodName
-    def set_identity(email)
+    def identity=(email)
       ENV["EDGAR_IDENTITY"] = email
       @http_client = nil
     end
-    # rubocop:enable Naming/AccessorMethodName
 
     def get_filings(year, quarter)
       Filings.from_quarter(year, quarter)
     end
 
-    # rubocop:disable Naming/AccessorMethodName
-    def get_current_filings
+    def current_filings
       today = Date.today
       Filings.from_quarter(today.year, ((today.month - 1) / 3) + 1)
     end
-    # rubocop:enable Naming/AccessorMethodName
-
-    alias current_filings get_current_filings
 
     def get_entity(cik)
       Entity.new(cik: cik)

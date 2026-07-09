@@ -43,12 +43,9 @@ module Edgar
       data.business_address
     end
 
-    # rubocop:disable Metrics/ParameterLists
     def get_filings(form: nil, year: nil, quarter: nil, accession_number: nil,
-                    _file_number: nil, filing_date: nil, date: nil,
-                    amendments: nil, date_start: nil, date_end: nil,
-                    _is_xbrl: nil, _is_inline_xbrl: nil, _sort_by: nil)
-      # rubocop:enable Metrics/ParameterLists
+                    filing_date: nil, date: nil,
+                    amendments: nil, date_start: nil, date_end: nil)
       filings = if year && quarter
                   Filings.from_quarter(year, quarter)
                 else

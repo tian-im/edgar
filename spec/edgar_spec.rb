@@ -27,24 +27,24 @@ RSpec.describe Edgar do
     end
   end
 
-  describe ".Company" do
+  describe ".company" do
     before { stub_tickers }
 
     it "looks up by ticker string" do
-      company = Edgar.Company("AAPL")
+      company = Edgar.company("AAPL")
       expect(company).to be_a(Edgar::Company)
       expect(company.cik).to eq(320_193)
       expect(company.ticker).to eq("AAPL")
     end
 
     it "looks up by CIK integer" do
-      company = Edgar.Company(320_193)
+      company = Edgar.company(320_193)
       expect(company).to be_a(Edgar::Company)
       expect(company.cik).to eq(320_193)
     end
 
     it "looks up by CIK string" do
-      company = Edgar.Company("320193")
+      company = Edgar.company("320193")
       expect(company).to be_a(Edgar::Company)
       expect(company.cik).to eq(320_193)
     end
@@ -98,31 +98,21 @@ RSpec.describe Edgar do
     end
   end
 
-  describe ".set_identity" do
+  describe ".identity=" do
     it "sets EDGAR_IDENTITY env var" do
-      Edgar.set_identity("test@example.com")
+      Edgar.identity = "test@example.com"
       expect(ENV.fetch("EDGAR_IDENTITY", nil)).to eq("test@example.com")
     end
 
     it "resets http_client" do
       original = Edgar.http_client
-      Edgar.set_identity("test@example.com")
+      Edgar.identity = "test@example.com"
       expect(Edgar.http_client).not_to equal(original)
     end
   end
 
-  describe ".get_current_filings" do
-    it "returns Filings for current quarter" do
-      entries = [Edgar::FilingIndex::IndexEntry.new(form: "10-K", company: "Test", cik: 1, filing_date: "2024-01-01",
-                                                    accession_number: "1")]
-      allow(Edgar::FilingIndex).to receive(:for).and_return(entries)
-      result = Edgar.get_current_filings
-      expect(result).to be_a(Edgar::Filings)
-    end
-  end
-
   describe ".current_filings" do
-    it "aliases get_current_filings" do
+    it "returns Filings for current quarter" do
       entries = [Edgar::FilingIndex::IndexEntry.new(form: "10-K", company: "Test", cik: 1, filing_date: "2024-01-01",
                                                     accession_number: "1")]
       allow(Edgar::FilingIndex).to receive(:for).and_return(entries)
