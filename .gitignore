@@ -5,3 +5,4 @@ vendor/bundle
 coverage/
 tmp/
 edgartools/
+Gemfile.lock
