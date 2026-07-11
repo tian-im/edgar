@@ -39,6 +39,8 @@ GEM
       uri (>= 0.11.1)
     nokogiri (1.18.10-arm64-darwin)
       racc (~> 1.4)
+    nokogiri (1.18.10-x86_64-linux)
+      racc (~> 1.4)
     parallel (1.28.0)
     parallel_tests (4.10.1)
       parallel
@@ -105,6 +107,7 @@ GEM
 
 PLATFORMS
   arm64-darwin-24
+  x86_64-linux
 
 DEPENDENCIES
   parallel_tests (~> 4.0)
