@@ -1,0 +1,49 @@
+AllCops:
+  TargetRubyVersion: 3.0
+  NewCops: enable
+  SuggestExtensions: false
+  Exclude:
+    - "*.gemspec"
+    - "Gemfile"
+    - "Rakefile"
+    - "tmp/**/*"
+    - "spec/cassettes/**/*"
+
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+
+Metrics/MethodLength:
+  Max: 50
+
+Metrics/ClassLength:
+  Max: 200
+  Exclude:
+    - "lib/edgar/entity_facts.rb"
+    - "lib/edgar/financials.rb"
+    - "lib/edgar/filing_facts.rb"
+
+Metrics/ModuleLength:
+  Max: 200
+
+Layout/LineLength:
+  Max: 120
+  Exclude:
+    - "spec/**/*"
+    - "lib/edgar/xbrl/xbrl.rb"
+
+Metrics/BlockLength:
+  Max: 35
+  Exclude:
+    - "spec/**/*"
+
+Metrics/AbcSize:
+  Max: 50
+
+Metrics/CyclomaticComplexity:
+  Max: 30
+
+Metrics/PerceivedComplexity:
+  Max: 30
+
+Metrics/ParameterLists:
+  Max: 10

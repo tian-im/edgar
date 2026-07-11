@@ -1,4 +1,7 @@
+# frozen_string_literal: true
+
 module Edgar
+  # Parses the <SEC-HEADER> section of an SEC filing text.
   class FilingHeader
     attr_reader :raw_text, :fields
 
@@ -14,7 +17,15 @@ module Edgar
     end
 
     def period_of_report
-      @fields["CONFORMED PERIOD OF REPORT"]&.first
+      raw = @fields["CONFORMED PERIOD OF REPORT"]&.first
+      return nil unless raw
+
+      # Format YYYYMMDD as YYYY-MM-DD (ISO 8601)
+      if raw.match?(/\A\d{8}\z/)
+        "#{raw[0..3]}-#{raw[4..5]}-#{raw[6..7]}"
+      else
+        raw
+      end
     end
 
     def filer_cik
@@ -26,7 +37,7 @@ module Edgar
     end
 
     def form_type
-      @fields["FORM TYPE"]&.first
+      @fields["FORM TYPE"]&.first || @fields["CONFORMED SUBMISSION TYPE"]&.first
     end
 
     def accession_number
@@ -40,7 +51,7 @@ module Edgar
     private
 
     def parse_header(text)
-      header_match = text.match(/<SEC-HEADER>(.*?)<\/SEC-HEADER>/m)
+      header_match = text.match(%r{<SEC-HEADER>(.*?)</SEC-HEADER>}m)
       return unless header_match
 
       @raw_text = header_match[1]
@@ -52,81 +63,62 @@ module Edgar
         strip = line.strip
         next if strip.empty?
 
+        indent = line[/\A[ \t]*/].length
         tab_count = line[/\A\t*/].length
 
-        if tab_count == 0
-          if filer_data
-            @fields["FILER"] ||= []
-            @fields["FILER"] << filer_data
-            filer_data = nil
-            filer_section = nil
-          end
-
-          if strip == "FILER:"
-            filer_data = {}
-            filer_section = nil
-            next
-          end
-
-          k, v = strip.split(":", 2).map(&:strip)
-          @fields[k] ||= [] if k
-          @fields[k] << v if k && v
-        elsif tab_count == 1
-          if strip.end_with?(":")
-            filer_section = strip.sub(/:+\z/, "").strip
-          elsif filer_data
-            k, v = strip.split(":", 2).map(&:strip)
-            filer_data[k] = v if k && v
-          end
-        elsif tab_count >= 2 && filer_data
-          k, v = strip.split(":", 2).map(&:strip)
-          key = filer_section ? "#{filer_section} #{k}" : k
-          filer_data[key] = v if k && v
+        if indent.zero?
+          filer_data, filer_section = finish_filer(filer_data, filer_section)
+          filer_data, filer_section = parse_top_level(line, strip, filer_data)
+        elsif tab_count >= 1 || indent >= 1
+          filer_data, filer_section = parse_indented(strip, filer_data, filer_section)
         end
       end
 
-      if filer_data && filer_data.any?
-        @fields["FILER"] ||= []
-        @fields["FILER"] << filer_data
-      end
-    end
-  end
+      return unless filer_data&.any?
 
-  class FilingSections
-    SECTION_MARKERS = {
-      "1" => "Business",
-      "1A" => "Risk Factors",
-      "1B" => "Unresolved Staff Comments",
-      "2" => "Properties",
-      "3" => "Legal Proceedings",
-      "4" => "Mine Safety Disclosures",
-      "5" => "Market for Registrant's Common Equity",
-      "6" => "Selected Financial Data",
-      "7" => "Management's Discussion and Analysis",
-      "7A" => "Quantitative and Qualitative Disclosures About Market Risk",
-      "8" => "Financial Statements and Supplementary Data",
-      "9" => "Changes in and Disagreements with Accountants",
-      "9A" => "Controls and Procedures",
-      "9B" => "Other Information",
-      "10" => "Directors and Executive Officers",
-      "11" => "Executive Compensation",
-      "12" => "Security Ownership of Certain Beneficial Owners",
-      "13" => "Certain Relationships and Related Transactions",
-      "14" => "Principal Accountant Fees and Services",
-      "15" => "Exhibits and Financial Statement Schedules"
-    }.freeze
-
-    def self.extract_sections(sgml_text)
-      markers = {}
-      sgml_text.to_s.each_line do |line|
-        next unless line.strip =~ /^Item\s+(\d+[A-Za-z]?)\.?\s+(.+)/i
-        markers[$1] = $2.strip
-      end
-      markers
+      @fields["FILER"] ||= []
+      @fields["FILER"] << filer_data
     end
 
-    def self.find_sections(sgml_text, form_type: nil)
-      extract_sections(sgml_text)
+    def finish_filer(filer_data, _filer_section)
+      return [nil, nil] unless filer_data
+
+      @fields["FILER"] ||= []
+      @fields["FILER"] << filer_data
+      [nil, nil]
+    end
+
+    def parse_top_level(_line, strip, filer_data)
+      if ["FILER:", "FILER"].include?(strip)
+        filer_data = {}
+        filer_section = nil
+        return [filer_data, filer_section] if strip.end_with?(":")
+      end
+
+      return [filer_data, nil] unless strip.include?(":")
+
+      k, v = strip.split(":", 2).map(&:strip)
+      k = k.strip.gsub(/\s+/, " ") if k
+      if k && !k.empty?
+        @fields[k] ||= []
+        @fields[k] << v if v && !v.empty?
+      end
+      [filer_data, nil]
+    end
+
+    def parse_indented(strip, filer_data, filer_section)
+      if filer_data
+        if strip.end_with?(":") && !strip.start_with?("-")
+          filer_section = strip.sub(/:+\z/, "").strip
+        elsif strip.include?(":")
+          k, v = strip.split(":", 2).map(&:strip)
+          key = filer_section ? "#{filer_section} #{k}" : k
+          filer_data[key] = v if k && v && !k.empty?
+        end
+      elsif strip.include?(":") && strip.end_with?(":")
+        filer_section = strip.sub(/:+\z/, "").strip
+      end
+      [filer_data, filer_section]
     end
   end
 end

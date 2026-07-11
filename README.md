@@ -5,14 +5,14 @@ A Ruby library for accessing SEC EDGAR filings. Port of the Python [edgartools](
 ## Installation
 
 ```ruby
-gem "edgar", git: "https://github.com/yourname/edgar"
+gem "ruby-edgar", git: "https://github.com/tian-im/edgar"
 ```
 
 Or build locally:
 
 ```
-gem build edgar.gemspec
-gem install edgar-0.1.0.gem
+gem build ruby-edgar.gemspec
+gem install ruby-edgar-0.1.0.gem
 ```
 
 ## Usage

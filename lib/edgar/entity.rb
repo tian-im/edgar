@@ -1,6 +1,9 @@
+# frozen_string_literal: true
+
 module Edgar
+  # Base class wrapping SEC submissions API data for a CIK entity.
   class Entity
-    attr_reader :cik, :name
+    attr_reader :cik
 
     def initialize(cik:, name: nil)
       @cik = cik.to_i
@@ -8,8 +11,12 @@ module Edgar
       @entity_data = nil
     end
 
+    def name
+      @name || data.name
+    end
+
     def data
-      @entity_data ||= EntityData.new(cik: @cik)
+      @data ||= EntityData.new(cik: @cik)
     end
 
     def display_name
@@ -17,15 +24,15 @@ module Edgar
     end
 
     def company?
-      data.is_company
+      data.company?
     end
 
     def individual?
-      data.is_individual
+      data.individual?
     end
 
     def not_found?
-      data.not_found
+      data.not_found?
     end
 
     def mailing_address
@@ -36,15 +43,23 @@ module Edgar
       data.business_address
     end
 
-    def get_filings(form: nil, year: nil, quarter: nil, accession_number: nil, filing_date: nil, amendments: true)
+    def get_filings(form: nil, year: nil, quarter: nil, accession_number: nil,
+                    filing_date: nil, date: nil,
+                    amendments: nil, date_start: nil, date_end: nil)
       filings = if year && quarter
-        Filings.from_quarter(year, quarter)
-      else
-        Filings.new([], original_state: {})
-      end
+                  Filings.from_quarter(year, quarter)
+                else
+                  build_filings_from_submissions
+                end
 
-      filings = filings.filter(form: form) if form
-      filings = filings.filter(cik: @cik)
+      filings = filings.filter(
+        form: form,
+        filing_date: filing_date || date,
+        cik: @cik,
+        amendments: amendments,
+        date_start: date_start,
+        date_end: date_end
+      )
 
       if accession_number
         filing = filings.find { |f| f.accession_number == accession_number }
@@ -56,6 +71,28 @@ module Edgar
 
     def to_s
       "#<Entity #{@cik}>"
+    end
+
+    private
+
+    def build_filings_from_submissions
+      all = data.all_filings
+      forms = all["form"] || []
+      dates = all["filingDate"] || []
+      accs = all["accessionNumber"] || []
+      companies = all["company"] || []
+
+      entries = forms.each_with_index.map do |f, i|
+        {
+          cik: @cik,
+          company: companies[i] || display_name,
+          form: f,
+          filing_date: dates[i],
+          accession_number: accs[i]
+        }
+      end
+
+      Filings.new(entries)
     end
   end
 end

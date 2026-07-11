@@ -1,7 +1,10 @@
+# frozen_string_literal: true
+
 module Edgar
+  # SEC endpoint URLs, rate limit constants, and URL builder methods.
   module Config
-    SEC_BASE_URL = "https://www.sec.gov".freeze
-    SEC_DATA_URL = "https://data.sec.gov".freeze
+    SEC_BASE_URL = "https://www.sec.gov"
+    SEC_DATA_URL = "https://data.sec.gov"
     SEC_ARCHIVE_URL = "#{SEC_BASE_URL}/Archives/edgar".freeze
 
     EDGAR_RATE_LIMIT_PER_SEC = 9
@@ -50,6 +53,10 @@ module Edgar
 
     def tickers_url
       "#{SEC_BASE_URL}/files/company_tickers.json"
+    end
+
+    def submissions_file_url(_cik, filename)
+      "#{SEC_DATA_URL}/submissions/#{filename}"
     end
   end
 end

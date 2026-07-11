@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -e
+
+BUNDLE_GEMFILE="$(git rev-parse --show-toplevel)/Gemfile"
+export BUNDLE_GEMFILE
+
+RUBY_FILES=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.rb$|Gemfile|\.gemspec|Rakefile' || true)
+
+if [ -z "$RUBY_FILES" ]; then
+  echo "--- No Ruby changes detected, skipping RuboCop and RSpec"
+  exit 0
+fi
+
+echo "--- Running RuboCop autofix on staged Ruby files..."
+echo "$RUBY_FILES" | grep -E '\.rb$' | xargs bundle exec rubocop -a --force-exclusion || true
+git diff --cached --name-only --diff-filter=ACM | grep -E '\.rb$' | xargs git add 2>/dev/null || true
+
+echo "--- Running RuboCop check (no offenses allowed)..."
+STILL_STAGED=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.rb$' || true)
+if [ -n "$STILL_STAGED" ]; then
+  echo "$STILL_STAGED" | xargs bundle exec rubocop --force-exclusion
+fi
+
+echo "--- Running tests with coverage check..."
+bundle exec rspec --format progress
+
+echo "--- All checks passed!"

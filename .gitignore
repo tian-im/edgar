@@ -1,0 +1,8 @@
+*.gem
+.bundle/
+vendor/bundle
+.env
+coverage/
+tmp/
+edgartools/
+Gemfile.lock

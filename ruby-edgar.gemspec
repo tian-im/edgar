@@ -1,5 +1,5 @@
 Gem::Specification.new do |spec|
-  spec.name          = "edgar"
+  spec.name          = "ruby-edgar"
   spec.version       = "0.1.0"
   spec.authors       = ["Edgar Tools Ruby Port"]
   spec.summary       = "Ruby library to access SEC EDGAR filings"
